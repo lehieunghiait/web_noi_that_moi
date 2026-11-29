@@ -66,11 +66,19 @@ src/payload/blocks/              Các khối dựng trang chủ / trang
 src/payload/access/              Phân quyền Admin / Sale
 src/payload/hooks/auditLog.ts    Ghi nhật ký mọi thay đổi
 src/payload/seed/                Script nạp dữ liệu mẫu
+src/payload/import/              Import sản phẩm từ Excel (file mẫu, đọc file, tạo/cập nhật)
 src/app/(frontend)/              Website (giao diện cũ, giữ nguyên)
 src/app/(payload)/               Admin + REST/GraphQL API của Payload (/admin, /api/...)
 src/app/(frontend)/api/booking   Form đặt lịch → tạo Lead + Lịch hẹn trong CMS
 src/app/(frontend)/api/preview   Xem trước bản nháp từ admin (draft mode)
 ```
+
+### Import sản phẩm từ Excel
+
+- Admin → Sản phẩm → **Import từ Excel** (hoặc menu *Lịch sử import*). Tải **file mẫu** tại `/api/product-imports/template` (sheet `SanPham` để điền, `HuongDan` giải thích từng cột, `DanhMuc` liệt kê danh mục / bộ sưu tập hiện có).
+- Mỗi lần tải file lên là một **đợt import**: file .xlsx gốc được lưu lại (`media/imports/`, hoặc S3 prefix `imports/` khi bật S3) cùng kết quả: số dòng tạo mới / cập nhật / bỏ qua / lỗi và lỗi theo từng dòng.
+- Khớp sản phẩm theo **Mã sản phẩm**; chế độ: tạo mới + cập nhật, chỉ tạo mới, chỉ cập nhật. Khi cập nhật, ô trống = giữ nguyên. Có tuỳ chọn *Chỉ kiểm tra* (không ghi dữ liệu) và *Lưu bản nháp*.
+- Danh mục, bộ sưu tập, ảnh (tên file trong Thư viện media) phải có sẵn; tối đa 2000 dòng mỗi đợt.
 
 ### Phân quyền
 

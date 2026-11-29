@@ -46,6 +46,7 @@ export const Products: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'code', 'price', 'availability', '_status'],
     listSearchableFields: ['name', 'code'],
+    components: { beforeList: ['/payload/components/ProductImportHelp#ProductImportBar'] },
     preview: (doc) => previewUrl(doc?.slug),
     livePreview: {
       url: ({ data }) => previewUrl(data?.slug),

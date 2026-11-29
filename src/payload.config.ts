@@ -13,6 +13,7 @@ import { Media } from './payload/collections/Media';
 import { Categories } from './payload/collections/Categories';
 import { ProductCollections } from './payload/collections/ProductCollections';
 import { Products } from './payload/collections/Products';
+import { ProductImports } from './payload/collections/ProductImports';
 import { Pages } from './payload/collections/Pages';
 import { Posts } from './payload/collections/Posts';
 import { Leads } from './payload/collections/Leads';
@@ -50,7 +51,7 @@ export default buildConfig({
     defaultLocale: 'vi',
     fallback: true,
   },
-  collections: [Products, Categories, ProductCollections, Media, Pages, Posts, Leads, Appointments, Orders, Users, AuditLogs],
+  collections: [Products, ProductImports, Categories, ProductCollections, Media, Pages, Posts, Leads, Appointments, Orders, Users, AuditLogs],
   globals: [SiteSettings, Homepage, Navigation, Footer],
   editor: lexicalEditor(),
   db: postgresAdapter({
@@ -64,7 +65,7 @@ export default buildConfig({
   plugins: [
     s3Storage({
       enabled: useS3,
-      collections: { media: true },
+      collections: { media: true, 'product-imports': { prefix: 'imports' } },
       bucket: process.env.S3_BUCKET || '',
       config: {
         endpoint: process.env.S3_ENDPOINT,

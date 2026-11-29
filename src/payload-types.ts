@@ -68,6 +68,7 @@ export interface Config {
   blocks: {};
   collections: {
     products: Product;
+    'product-imports': ProductImport;
     categories: Category;
     'product-collections': ProductCollection;
     media: Media;
@@ -86,6 +87,7 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     products: ProductsSelect<false> | ProductsSelect<true>;
+    'product-imports': ProductImportsSelect<false> | ProductImportsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     'product-collections': ProductCollectionsSelect<false> | ProductCollectionsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -339,6 +341,86 @@ export interface ProductCollection {
   createdAt: string;
   deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * Upload an Excel file (template) to create / update products in bulk. Each run keeps the original file and results.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-imports".
+ */
+export interface ProductImport {
+  id: number;
+  mode: 'upsert' | 'create' | 'update';
+  publishMode: 'published' | 'draft';
+  /**
+   * Preview row errors without writing products.
+   */
+  dryRun?: boolean | null;
+  note?: string | null;
+  status?: ('success' | 'partial' | 'failed' | 'checked') | null;
+  totalRows?: number | null;
+  created?: number | null;
+  updated?: number | null;
+  skipped?: number | null;
+  failed?: number | null;
+  importedBy?: (number | null) | User;
+  rowErrors?:
+    | {
+        row?: number | null;
+        code?: string | null;
+        message?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  details?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  name: string;
+  phone?: string | null;
+  roles: ('admin' | 'sale')[];
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -672,35 +754,6 @@ export interface Post {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  name: string;
-  phone?: string | null;
-  roles: ('admin' | 'sale')[];
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "BrandStoryBlock".
  */
 export interface BrandStoryBlock {
@@ -912,6 +965,10 @@ export interface PayloadLockedDocument {
         value: number | Product;
       } | null)
     | ({
+        relationTo: 'product-imports';
+        value: number | ProductImport;
+      } | null)
+    | ({
         relationTo: 'categories';
         value: number | Category;
       } | null)
@@ -1047,6 +1104,43 @@ export interface ProductsSelect<T extends boolean = true> {
   createdAt?: T;
   deletedAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-imports_select".
+ */
+export interface ProductImportsSelect<T extends boolean = true> {
+  mode?: T;
+  publishMode?: T;
+  dryRun?: T;
+  note?: T;
+  status?: T;
+  totalRows?: T;
+  created?: T;
+  updated?: T;
+  skipped?: T;
+  failed?: T;
+  importedBy?: T;
+  rowErrors?:
+    | T
+    | {
+        row?: T;
+        code?: T;
+        message?: T;
+        id?: T;
+      };
+  details?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
