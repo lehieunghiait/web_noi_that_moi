@@ -41,6 +41,20 @@ npm run dev
 
 Không có Docker: tạo database `noithat` trong Postgres của máy và sửa `DATABASE_URL` trong `.env`.
 
+## Chạy toàn bộ bằng Docker (web + database)
+
+```bash
+cp .env.example .env                              # điền PAYLOAD_SECRET, PAYLOAD_PREVIEW_SECRET
+docker compose up -d --build                      # build image và chạy → http://localhost:3000
+docker compose --profile tools run --rm seed      # lần đầu (DB trống): tạo bảng + dữ liệu demo
+```
+
+- `app`: bản production (Next standalone), ảnh upload lưu ở `./media` (mount vào container).
+- `db`: Postgres 17, dữ liệu ở volume `noithat_pgdata` (dùng chung với container `noithat-db` cũ nếu có).
+- Build lại sau khi sửa code: `docker compose up -d --build app`. Xem log: `docker compose logs -f app`.
+- Bản production không tự tạo bảng: sau khi đổi schema hãy chạy lại lệnh `seed` ở trên (nó chạy Payload ở chế độ development để đồng bộ bảng) hoặc dùng migration.
+- Đổi image Node nếu máy không tải được `node:22-alpine`: `docker compose build --build-arg NODE_IMAGE=node:22-slim`.
+
 ### Cấu trúc CMS
 
 ```

@@ -1,7 +1,11 @@
-# Postgres cho môi trường dev local. Chạy: npm run db:up
+# Chạy cả dự án bằng Docker:
+#   docker compose up -d --build              # web + database → http://localhost:3000
+#   docker compose --profile tools run --rm seed   # (lần đầu) tạo bảng + dữ liệu demo
+# Chỉ bật database để dev bằng `npm run dev`:
+#   docker compose up -d db                   # (npm run db:up)
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:17
     restart: unless-stopped
     environment:
       POSTGRES_USER: payload
@@ -11,5 +15,52 @@ services:
       - '5432:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U payload -d noithat']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      target: runner
+    image: noithat-web:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://payload:payload@db:5432/noithat
+      MEDIA_DIR: /app/media
+      PAYLOAD_DB_PUSH: 'false'
+    ports:
+      - '3000:3000'
+    volumes:
+      - ./media:/app/media
+
+  # Chạy seed / lệnh payload (đầy đủ node_modules + mã nguồn). Không tự chạy cùng `up`.
+  seed:
+    profiles: ['tools']
+    build:
+      context: .
+      target: builder
+    image: noithat-web-tools:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      # development để Payload tự tạo/cập nhật bảng (push) trước khi seed
+      NODE_ENV: development
+      DATABASE_URL: postgres://payload:payload@db:5432/noithat
+      MEDIA_DIR: /app/media
+    volumes:
+      - ./media:/app/media
+    command: ['npm', 'run', 'seed']
+
 volumes:
   pgdata:
+    # Dùng lại volume dữ liệu đã có trên máy (container noithat-db cũ)
+    name: noithat_pgdata

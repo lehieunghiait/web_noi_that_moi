@@ -25,7 +25,8 @@ export const Media: CollectionConfig = {
     delete: isAdmin,
   },
   upload: {
-    staticDir: path.resolve(dirname, '../../../media'),
+    // MEDIA_DIR: đặt khi chạy trong Docker (bản standalone không giữ cấu trúc thư mục src).
+    staticDir: process.env.MEDIA_DIR || path.resolve(dirname, '../../../media'),
     mimeTypes: ['image/*', 'video/mp4', 'video/webm'],
     focalPoint: true,
     adminThumbnail: 'thumbnail',
