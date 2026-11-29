@@ -1,0 +1,51 @@
+import path from 'path';
+import { fileURLToPath } from 'url';
+import type { CollectionConfig } from 'payload';
+import { anyone, isAdmin, isLoggedIn } from '../access';
+import { auditAfterChange, auditAfterDelete } from '../hooks/auditLog';
+
+const filename = fileURLToPath(import.meta.url);
+const dirname = path.dirname(filename);
+
+export const Media: CollectionConfig = {
+  slug: 'media',
+  labels: {
+    singular: { vi: 'Tệp media', en: 'Media' },
+    plural: { vi: 'Thư viện media', en: 'Media' },
+  },
+  admin: {
+    group: { vi: 'Sản phẩm', en: 'Catalog' },
+    useAsTitle: 'alt',
+    defaultColumns: ['filename', 'alt', 'mimeType', 'updatedAt'],
+  },
+  access: {
+    read: anyone,
+    create: isLoggedIn,
+    update: isLoggedIn,
+    delete: isAdmin,
+  },
+  upload: {
+    staticDir: path.resolve(dirname, '../../../media'),
+    mimeTypes: ['image/*', 'video/mp4', 'video/webm'],
+    focalPoint: true,
+    adminThumbnail: 'thumbnail',
+    imageSizes: [
+      { name: 'thumbnail', width: 400, formatOptions: { format: 'webp', options: { quality: 80 } } },
+      { name: 'card', width: 800, formatOptions: { format: 'webp', options: { quality: 82 } } },
+      { name: 'large', width: 1600, formatOptions: { format: 'webp', options: { quality: 85 } } },
+    ],
+  },
+  fields: [
+    {
+      name: 'alt',
+      type: 'text',
+      localized: true,
+      required: true,
+      label: { vi: 'Mô tả ảnh (alt)', en: 'Alt text' },
+    },
+  ],
+  hooks: {
+    afterChange: [auditAfterChange],
+    afterDelete: [auditAfterDelete],
+  },
+};

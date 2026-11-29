@@ -102,7 +102,7 @@ export function RevealHeading({
   className = '',
 }: {
   children: React.ReactNode;
-  as?: keyof JSX.IntrinsicElements;
+  as?: keyof React.JSX.IntrinsicElements;
   className?: string;
 }) {
   const ref = useRef<HTMLElement>(null);

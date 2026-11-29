@@ -1,0 +1,302 @@
+import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload';
+import { adminFieldOnly, adminOrAssigned, isAdmin, isAdminUser, isLoggedIn } from '../access';
+import { auditAfterChange, auditAfterDelete } from '../hooks/auditLog';
+import { staffFilter, validateVnPhone } from './Leads';
+
+type Variant = { code?: string | null; price?: number | null; salePrice?: number | null };
+type Product = { name?: string | null; price?: number | null; salePrice?: number | null; variants?: Variant[] | null };
+type Item = {
+  product?: unknown;
+  variantCode?: string | null;
+  description?: string | null;
+  quantity?: number | null;
+  unitPrice?: number | null;
+  lineTotal?: number | null;
+  [key: string]: unknown;
+};
+
+const relId = (v: unknown) =>
+  v && typeof v === 'object' && 'id' in v ? (v as { id: number | string }).id : (v as number | string | null | undefined);
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0);
+const isEmpty = (v: unknown) => v === null || v === undefined || v === '';
+
+// LF-YYMMDD-XXXX theo giờ Việt Nam.
+function generateOrderNumber() {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: '2-digit',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '00';
+  const rand = Math.random().toString(36).slice(2, 6).toUpperCase().padEnd(4, '0');
+  return `LF-${get('year')}${get('month')}${get('day')}-${rand}`;
+}
+
+const orderBeforeChange: CollectionBeforeChangeHook = async ({ data, originalDoc, operation, req }) => {
+  const admin = isAdminUser(req);
+
+  // Mã đơn: tự sinh khi tạo, không cho sửa.
+  if (operation === 'create') {
+    let orderNumber = generateOrderNumber();
+    for (let i = 0; i < 5; i++) {
+      const { totalDocs } = await req.payload.count({
+        collection: 'orders',
+        where: { orderNumber: { equals: orderNumber } },
+        overrideAccess: true,
+        req,
+      });
+      if (!totalDocs) break;
+      orderNumber = generateOrderNumber();
+    }
+    data.orderNumber = orderNumber;
+    // Sale tạo đơn thì tự giao cho chính mình.
+    if (req.user && !admin && !data.assignedTo) data.assignedTo = req.user.id;
+  } else {
+    data.orderNumber = originalDoc?.orderNumber;
+  }
+
+  // Dòng hàng: điền đơn giá từ sản phẩm nếu trống, tính thành tiền.
+  const items: Item[] = Array.isArray(data.items) ? data.items : [];
+  let subtotal = 0;
+  for (const item of items) {
+    const productId = relId(item.product);
+    if (productId && (isEmpty(item.unitPrice) || isEmpty(item.description))) {
+      try {
+        const product = (await req.payload.findByID({
+          collection: 'products',
+          id: productId,
+          depth: 0,
+          overrideAccess: true,
+          req,
+        })) as unknown as Product;
+        if (isEmpty(item.unitPrice)) {
+          const variant = item.variantCode
+            ? product.variants?.find((v) => v.code === item.variantCode)
+            : undefined;
+          const price = variant
+            ? variant.salePrice || variant.price || product.salePrice || product.price
+            : product.salePrice || product.price;
+          item.unitPrice = price ?? 0;
+        }
+        if (isEmpty(item.description) && product.name) {
+          item.description = item.variantCode ? `${product.name} (${item.variantCode})` : product.name;
+        }
+      } catch (err) {
+        req.payload.logger.warn({ err, msg: `Không tìm thấy sản phẩm ${productId}` });
+      }
+    }
+    const qty = Math.max(1, num(item.quantity) || 1);
+    item.quantity = qty;
+    item.unitPrice = num(item.unitPrice);
+    item.lineTotal = qty * item.unitPrice;
+    subtotal += item.lineTotal;
+  }
+  data.items = items;
+  data.total = Math.max(0, subtotal + num(data.shippingFee) - num(data.discount));
+
+  // Xác nhận thanh toán: ghi lại ai xác nhận, lúc nào (không cho sửa tay).
+  const wasConfirmed = originalDoc?.paymentStatus === 'confirmed';
+  if (data.paymentStatus === 'confirmed' && !wasConfirmed) {
+    data.paymentConfirmedBy = req.user?.id ?? null;
+    data.paymentConfirmedAt = new Date().toISOString();
+  } else {
+    data.paymentConfirmedBy = relId(originalDoc?.paymentConfirmedBy) ?? null;
+    data.paymentConfirmedAt = originalDoc?.paymentConfirmedAt ?? null;
+  }
+
+  return data;
+};
+
+const money = { vi: 'VNĐ', en: 'VND' };
+
+export const Orders: CollectionConfig = {
+  slug: 'orders',
+  labels: {
+    singular: { vi: 'Đơn hàng', en: 'Order' },
+    plural: { vi: 'Đơn hàng', en: 'Orders' },
+  },
+  admin: {
+    useAsTitle: 'orderNumber',
+    group: { vi: 'Bán hàng', en: 'Sales' },
+    defaultColumns: ['orderNumber', 'customer.name', 'total', 'paymentStatus', 'status', 'assignedTo', 'createdAt'],
+    listSearchableFields: ['orderNumber', 'customer.name', 'customer.phone', 'transferReference'],
+  },
+  access: {
+    read: adminOrAssigned,
+    update: adminOrAssigned,
+    create: isLoggedIn,
+    delete: isAdmin,
+  },
+  hooks: {
+    beforeChange: [orderBeforeChange],
+    afterChange: [auditAfterChange],
+    afterDelete: [auditAfterDelete],
+  },
+  fields: [
+    {
+      name: 'orderNumber',
+      type: 'text',
+      unique: true,
+      index: true,
+      label: { vi: 'Mã đơn', en: 'Order number' },
+      admin: { readOnly: true, position: 'sidebar', description: { vi: 'Tự sinh khi lưu', en: 'Auto-generated' } },
+    },
+    { name: 'lead', type: 'relationship', relationTo: 'leads', label: { vi: 'Khách hàng tiềm năng', en: 'Lead' } },
+    {
+      name: 'customer',
+      type: 'group',
+      label: { vi: 'Khách hàng', en: 'Customer' },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'name', type: 'text', required: true, label: { vi: 'Họ tên', en: 'Name' } },
+            {
+              name: 'phone',
+              type: 'text',
+              required: true,
+              label: { vi: 'Số điện thoại', en: 'Phone' },
+              validate: (value: unknown) => validateVnPhone(value),
+            },
+            { name: 'email', type: 'email', label: { vi: 'Email', en: 'Email' } },
+          ],
+        },
+        { name: 'address', type: 'textarea', label: { vi: 'Địa chỉ giao hàng', en: 'Shipping address' } },
+      ],
+    },
+    {
+      name: 'items',
+      type: 'array',
+      label: { vi: 'Sản phẩm', en: 'Items' },
+      labels: { singular: { vi: 'Dòng hàng', en: 'Item' }, plural: { vi: 'Dòng hàng', en: 'Items' } },
+      minRows: 1,
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'product', type: 'relationship', relationTo: 'products', label: { vi: 'Sản phẩm', en: 'Product' } },
+            { name: 'variantCode', type: 'text', label: { vi: 'Mã biến thể', en: 'Variant code' } },
+          ],
+        },
+        { name: 'description', type: 'text', label: { vi: 'Mô tả', en: 'Description' } },
+        {
+          type: 'row',
+          fields: [
+            { name: 'quantity', type: 'number', min: 1, defaultValue: 1, required: true, label: { vi: 'Số lượng', en: 'Quantity' } },
+            {
+              name: 'unitPrice',
+              type: 'number',
+              min: 0,
+              label: { vi: `Đơn giá (${money.vi})`, en: `Unit price (${money.en})` },
+              access: { create: adminFieldOnly, update: adminFieldOnly },
+              admin: { description: { vi: 'Để trống = lấy giá sản phẩm', en: 'Empty = product price' } },
+            },
+            {
+              name: 'lineTotal',
+              type: 'number',
+              label: { vi: `Thành tiền (${money.vi})`, en: `Line total (${money.en})` },
+              admin: { readOnly: true },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'shippingFee',
+          type: 'number',
+          min: 0,
+          defaultValue: 0,
+          label: { vi: `Phí vận chuyển (${money.vi})`, en: `Shipping fee (${money.en})` },
+          access: { create: adminFieldOnly, update: adminFieldOnly },
+        },
+        {
+          name: 'discount',
+          type: 'number',
+          min: 0,
+          defaultValue: 0,
+          label: { vi: `Giảm giá (${money.vi})`, en: `Discount (${money.en})` },
+          access: { create: adminFieldOnly, update: adminFieldOnly },
+        },
+        {
+          name: 'total',
+          type: 'number',
+          label: { vi: `Tổng cộng (${money.vi})`, en: `Total (${money.en})` },
+          admin: { readOnly: true },
+        },
+      ],
+    },
+    {
+      name: 'paymentMethod',
+      type: 'select',
+      defaultValue: 'bank-transfer',
+      label: { vi: 'Hình thức thanh toán', en: 'Payment method' },
+      options: [
+        { label: { vi: 'Chuyển khoản', en: 'Bank transfer' }, value: 'bank-transfer' },
+        { label: { vi: 'Tiền mặt', en: 'Cash' }, value: 'cash' },
+        { label: { vi: 'Thu hộ (COD)', en: 'Cash on delivery' }, value: 'cod' },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        { name: 'transferReference', type: 'text', label: { vi: 'Nội dung / mã chuyển khoản', en: 'Transfer reference' } },
+        { name: 'transferProof', type: 'upload', relationTo: 'media', label: { vi: 'Ảnh chứng từ chuyển khoản', en: 'Transfer proof' } },
+      ],
+    },
+    {
+      name: 'paymentStatus',
+      type: 'select',
+      required: true,
+      defaultValue: 'pending',
+      label: { vi: 'Thanh toán', en: 'Payment status' },
+      options: [
+        { label: { vi: 'Chờ xác nhận', en: 'Pending' }, value: 'pending' },
+        { label: { vi: 'Đã xác nhận', en: 'Confirmed' }, value: 'confirmed' },
+        { label: { vi: 'Đã hoàn tiền', en: 'Refunded' }, value: 'refunded' },
+      ],
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'paymentConfirmedBy',
+      type: 'relationship',
+      relationTo: 'users',
+      label: { vi: 'Người xác nhận thanh toán', en: 'Payment confirmed by' },
+      admin: { readOnly: true, position: 'sidebar' },
+    },
+    {
+      name: 'paymentConfirmedAt',
+      type: 'date',
+      label: { vi: 'Thời điểm xác nhận', en: 'Payment confirmed at' },
+      admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime', displayFormat: 'dd/MM/yyyy HH:mm' } },
+    },
+    {
+      name: 'status',
+      type: 'select',
+      required: true,
+      defaultValue: 'new',
+      label: { vi: 'Trạng thái đơn', en: 'Order status' },
+      options: [
+        { label: { vi: 'Mới', en: 'New' }, value: 'new' },
+        { label: { vi: 'Đang xử lý', en: 'Processing' }, value: 'processing' },
+        { label: { vi: 'Đang giao', en: 'Delivering' }, value: 'delivering' },
+        { label: { vi: 'Hoàn thành', en: 'Completed' }, value: 'completed' },
+        { label: { vi: 'Đã huỷ', en: 'Cancelled' }, value: 'cancelled' },
+      ],
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'assignedTo',
+      type: 'relationship',
+      relationTo: 'users',
+      label: { vi: 'Người phụ trách', en: 'Assigned to' },
+      filterOptions: staffFilter,
+      access: { create: adminFieldOnly, update: adminFieldOnly },
+      admin: { position: 'sidebar' },
+    },
+    { name: 'notes', type: 'textarea', label: { vi: 'Ghi chú', en: 'Notes' } },
+  ],
+};
