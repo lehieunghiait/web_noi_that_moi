@@ -7,8 +7,20 @@ import { fileURLToPath } from 'url';
 import { getPayload, type Payload } from 'payload';
 import config from '../../payload.config';
 import { HOURS, HOURS_TEXT, MEGA, NAV, SITE, slug as toSlug } from '../../data/site';
-import { COLLECTIONS, HERO_PICKS, JOURNAL, PRODUCTS, PRODUCT_TABS, SPACES, STYLES } from '../../data/home';
-import { paragraphs } from './lexical';
+import { COLLECTIONS, HERO_PICKS, JOURNAL, PRODUCTS, SPACES, STYLES } from '../../data/home';
+import {
+  BANK_TRANSFER,
+  DEMO_APPOINTMENTS,
+  DEMO_COLLECTIONS,
+  DEMO_EMAIL_DOMAIN,
+  DEMO_LEADS,
+  DEMO_ORDERS,
+  DEMO_PAGES,
+  DEMO_POSTS,
+  DEMO_PRODUCTS,
+  type DemoProduct,
+} from './demo-data';
+import { paragraphs, richDoc } from './lexical';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const IMAGES_DIR = path.resolve(dirname, '../../../public/images');
@@ -176,46 +188,34 @@ async function seedCategories(payload: Payload, media: (img?: string) => ID | un
 }
 
 // ---------- 4. Products ----------
-const AVAILABILITY: Record<string, string> = {
-  'Có sẵn tại showroom': 'in-stock',
-  'Mới về': 'new',
-  'Nhận đặt làm': 'made-to-order',
-};
+type Media = (img?: string) => ID | undefined;
 
-// Danh mục gợi ý cho từng mã (phòng, mục con).
-const PRODUCT_CATEGORIES: Record<string, Array<[string, string?]>> = {
-  C815C: [['Phòng ngủ']],
-  C440: [['Phòng khách', 'Bàn cafe']],
-  C852: [['Phòng ăn', 'Bàn ăn']],
-  C851: [['Phòng ăn', 'Bàn ăn']],
-  C819: [['Tủ sơn màu & bàn thờ', 'Tủ sơn màu']],
-  C753F: [['Tủ sơn màu & bàn thờ', 'Bàn thờ đứng']],
-  C806: [['Phòng làm việc', 'Bàn làm việc']],
-  C753H: [['Tủ sơn màu & bàn thờ', 'Bàn thờ đứng']],
+const LEAD_TIME: Record<DemoProduct['availability'], string> = {
+  'in-stock': 'Có sẵn – giao 2–3 ngày; đặt làm thêm 25–30 ngày',
+  new: 'Hàng mới về – giao 3–5 ngày; đặt làm 25–30 ngày',
+  'made-to-order': '30–40 ngày',
 };
-
-const PRODUCT_EN: Record<string, { name: string; material: string }> = {
-  C815C: { name: 'Three-door wooden cabinet with brass handles', material: 'Solid wood, brass handles' },
-  C440: { name: 'Square coffee table with lower shelf', material: 'Solid wood, dark brown' },
-  C852: { name: 'Dining table with angled legs', material: 'Solid wood, dark brown' },
+const CLOSING: Record<DemoProduct['availability'], string> = {
+  'in-stock':
+    'Sản phẩm đang có sẵn tại showroom 67 Xuân Thủy, Thảo Điền – mời bạn ghé xem trực tiếp màu gỗ. Miễn phí giao hàng và lắp đặt nội thành TP.HCM.',
+  new: 'Hàng mới về showroom tháng này, số lượng có hạn. Có thể đặt làm thêm theo kích thước và màu gỗ yêu cầu.',
+  'made-to-order':
+    'Sản phẩm nhận đặt làm theo kích thước và màu gỗ yêu cầu, đặt cọc 50% khi ký bản vẽ. Đặt lịch để xem mẫu và chọn gỗ trực tiếp tại showroom.',
 };
+const SPEC_LABELS_EN = ['Dimensions', 'Material', 'Finish', 'Warranty', 'Lead time'];
 
-async function seedProducts(
-  payload: Payload,
-  media: (img?: string) => ID | undefined,
-  cats: Awaited<ReturnType<typeof seedCategories>>,
-) {
-  const byLetter = new Map<string, ID>();
+const specRows = (p: DemoProduct) => [
+  { label: 'Kích thước', value: p.size },
+  { label: 'Chất liệu', value: p.material },
+  { label: 'Hoàn thiện', value: p.finish },
+  { label: 'Bảo hành', value: p.warranty ?? '5 năm kết cấu gỗ, 12 tháng bề mặt' },
+  { label: 'Thời gian đặt làm', value: p.leadTime ?? LEAD_TIME[p.availability] },
+];
+
+async function seedProducts(payload: Payload, media: Media, cats: Awaited<ReturnType<typeof seedCategories>>) {
   const byCode = new Map<string, ID>();
-  for (const [i, p] of PRODUCTS.entries()) {
-    const productSlug = p.href.split('/').filter(Boolean).pop()!;
-    const categories = (PRODUCT_CATEGORIES[p.code] || [])
-      .map(([room, item]) => {
-        const roomSlug = MEGA.find((m) => m.title === room)?.href.replace(/^\//, '');
-        const s = item ? cats.childOf(room, item) : roomSlug;
-        return s ? cats.bySlug.get(s) : undefined;
-      })
-      .filter((v): v is ID => v !== undefined);
+  for (const [i, p] of DEMO_PRODUCTS.entries()) {
+    const images = p.images.map((img) => media(img)).filter((v): v is ID => v !== undefined);
     const doc = await upsert(
       payload,
       'products',
@@ -224,72 +224,135 @@ async function seedProducts(
       {
         code: p.code,
         name: p.name,
-        slug: productSlug,
+        slug: p.slug,
         material: p.material,
-        availability: AVAILABILITY[p.status] || 'in-stock',
-        featuredImage: media(p.img) ?? null,
-        categories,
-        featured: true,
+        price: p.price,
+        salePrice: p.salePrice ?? null,
+        availability: p.availability,
+        featured: Boolean(p.featured),
         sortOrder: i,
+        shortDescription: p.short,
+        description: paragraphs([...p.desc, CLOSING[p.availability]]),
+        specs: specRows(p),
+        featuredImage: images[0] ?? null,
+        gallery: images,
+        variants: (p.variants ?? []).map((v) => ({
+          code: v.code,
+          size: v.size ?? null,
+          color: v.color ?? null,
+          material: v.material ?? null,
+          price: v.price,
+          salePrice: v.salePrice ?? null,
+          inStock: v.inStock ?? p.availability !== 'made-to-order',
+        })),
+        categories: p.categories.map((c) => cats.bySlug.get(c)).filter((v): v is ID => v !== undefined),
+        seo: { title: `${p.name} ${p.code} | Linh's Furniture`, description: p.short, image: images[0] ?? null },
         _status: 'published',
       },
       { trash: true },
     );
-    const en = PRODUCT_EN[p.code];
-    if (en) {
-      await payload.update({
-        collection: 'products',
-        id: doc.id,
-        locale: 'en',
-        data: { name: en.name, material: en.material, slug: productSlug, _status: 'published' } as any,
-        depth: 0,
-        ...OPTS,
-      });
-    }
-    byLetter.set(p.id, doc.id);
+    // Bản tiếng Anh: giữ id các dòng specs để không ghi đè bản tiếng Việt.
+    const rows: Array<{ id: string; value: string }> = doc.specs ?? [];
+    await payload.update({
+      collection: 'products',
+      id: doc.id,
+      locale: 'en',
+      data: {
+        name: p.nameEn,
+        material: p.materialEn,
+        slug: p.slug,
+        ...(p.shortEn ? { shortDescription: p.shortEn } : {}),
+        ...(p.descEn ? { description: paragraphs(p.descEn) } : {}),
+        specs: rows.map((r, j) => ({ id: r.id, label: SPEC_LABELS_EN[j] ?? '', value: j === 1 ? p.materialEn : r.value })),
+        seo: { title: `${p.nameEn} ${p.code} | Linh's Furniture`, description: p.shortEn ?? null },
+        _status: 'published',
+      } as any,
+      depth: 0,
+      ...OPTS,
+    });
     byCode.set(p.code, doc.id);
   }
-  return { byLetter, byCode };
+  return { byCode };
+}
+
+// Sau khi có bộ sưu tập: gắn bộ sưu tập + 3 sản phẩm liên quan (cùng danh mục con, rồi cùng phòng).
+async function linkProducts(payload: Payload, byCode: Map<string, ID>, collections: Map<string, ID>) {
+  for (const p of DEMO_PRODUCTS) {
+    const child = p.categories[p.categories.length - 1];
+    const room = p.categories[0];
+    const others = DEMO_PRODUCTS.filter((o) => o.code !== p.code);
+    // Danh mục ít sản phẩm: bổ sung bằng món cùng bộ sưu tập, rồi món nổi bật.
+    const sameCollection = DEMO_COLLECTIONS.filter((c) => c.products.includes(p.code)).flatMap((c) => c.products);
+    const related = [
+      ...new Set([
+        ...others.filter((o) => o.categories.includes(child)),
+        ...others.filter((o) => o.categories[0] === room),
+        ...others.filter((o) => sameCollection.includes(o.code)),
+        ...others.filter((o) => o.featured),
+      ]),
+    ]
+      .slice(0, 3)
+      .map((o) => byCode.get(o.code));
+    const cols = DEMO_COLLECTIONS.filter((c) => c.products.includes(p.code)).map((c) => collections.get(c.slug));
+    await payload.update({
+      collection: 'products',
+      id: byCode.get(p.code)!,
+      locale: 'vi',
+      data: { relatedProducts: related.filter(Boolean), collections: cols.filter(Boolean), _status: 'published' } as any,
+      depth: 0,
+      ...OPTS,
+    });
+  }
 }
 
 // ---------- 5. Product collections ----------
-async function seedCollections(payload: Payload, media: (img?: string) => ID | undefined, byCode: Map<string, ID>) {
-  const items = [
-    {
-      ...COLLECTIONS.main,
-      featured: true,
-      products: [] as string[],
-      description: 'Giường gỗ tự nhiên phong cách Đông Dương: gỗ trầm màu, đường chạm tiết chế, may mền gối nhung đi kèm theo kích thước.',
-    },
-    {
-      ...COLLECTIONS.small[0],
-      featured: true,
-      products: ['C819'],
-      description: 'Tủ gỗ sơn màu làm điểm nhấn cho phòng khách, phòng ngủ – nhận sơn theo màu yêu cầu.',
-    },
-    {
-      ...COLLECTIONS.small[1],
-      featured: true,
-      products: [] as string[],
-      description: 'Mền gối nhung may theo kích thước giường, phối màu ấm cùng nội thất gỗ.',
-    },
-  ];
-  const out: ID[] = [];
-  for (const c of items) {
-    const s = toSlug(c.name);
+async function seedCollections(payload: Payload, media: Media, byCode: Map<string, ID>) {
+  const bySlug = new Map<string, ID>();
+  for (const c of DEMO_COLLECTIONS) {
     const doc = await upsert(
       payload,
       'product-collections',
       'slug',
-      s,
+      c.slug,
       {
-        title: c.name,
-        slug: s,
+        title: c.title,
+        slug: c.slug,
         kicker: c.kicker,
-        description: paragraphs([c.description]),
-        coverImage: media(c.img) ?? null,
+        description: paragraphs(c.description),
+        coverImage: media(c.cover) ?? null,
         products: c.products.map((code) => byCode.get(code)).filter(Boolean),
         featured: c.featured,
+        seo: { title: `${c.title} | Linh's Furniture`, description: c.description[0] },
+        _status: 'published',
+      },
+      { trash: true },
+    );
+    bySlug.set(c.slug, doc.id);
+  }
+  return bySlug;
+}
+
+// ---------- 6. Posts & pages ----------
+async function seedPosts(payload: Payload, media: Media, authorId: ID, byCode: Map<string, ID>) {
+  const out: ID[] = [];
+  for (const post of DEMO_POSTS) {
+    const doc = await upsert(
+      payload,
+      'posts',
+      'slug',
+      post.slug,
+      {
+        title: post.title,
+        slug: post.slug,
+        category: post.category,
+        excerpt: post.excerpt,
+        coverImage: media(post.cover) ?? null,
+        coverCutout: Boolean(post.cutout),
+        content: richDoc(post.content),
+        relatedProducts: post.related.map((code) => byCode.get(code)).filter(Boolean),
+        author: authorId,
+        publishedAt: post.publishedAt,
+        seo: { title: `${post.title} | Linh's Furniture`, description: post.excerpt, image: media(post.cover) ?? null },
         _status: 'published',
       },
       { trash: true },
@@ -299,54 +362,25 @@ async function seedCollections(payload: Payload, media: (img?: string) => ID | u
   return out;
 }
 
-// ---------- 6. Posts ----------
-const POST_BODY: Record<string, string[]> = {
-  'phong-ngu-dong-duong': [
-    'Phòng ngủ phong cách Đông Dương trong căn hộ hai phòng ngủ cần sự tiết chế: một chiếc giường gỗ trầm màu làm trung tâm, tủ đầu giường gọn và ánh sáng vàng ấm.',
-    'Chọn giường có tỉ lệ vừa với diện tích phòng, ưu tiên chân cao để không gian thoáng. Tủ đầu giường tay nắm đồng giúp tổng thể ấm mà không nặng nề.',
-    'Ghé showroom 67 Xuân Thủy, Thảo Điền để xem trực tiếp màu gỗ và đặt làm theo kích thước căn hộ của bạn.',
-  ],
-  'goi-nhung-giuong-go': [
-    'Gối nhung là cách nhanh nhất để làm ấm một chiếc giường gỗ. Màu rêu, nâu đất hay đỏ gạch đều hợp với tông gỗ trầm.',
-    'Nguyên tắc đơn giản: một màu chủ đạo, một màu nhấn, và giữ chất liệu đồng nhất để tổng thể không rối.',
-  ],
-  'chon-mau-tu-son': [
-    'Tủ sơn màu là điểm nhấn mạnh trong phòng khách. Cam đỏ hợp với tường sáng và sàn gỗ; xanh rêu hợp với không gian nhiều cây xanh.',
-    "Linh's Furniture nhận sơn tủ theo màu yêu cầu – mang mẫu màu tới showroom để được tư vấn trực tiếp.",
-  ],
-};
-
-async function seedPosts(payload: Payload, media: (img?: string) => ID | undefined, authorId: ID) {
-  const all = [
-    { ...JOURNAL.main, cutout: false },
-    ...JOURNAL.side.map((s) => ({ ...s, desc: undefined as string | undefined })),
-  ];
-  const out: ID[] = [];
-  const base = Date.UTC(2025, 0, 15, 2, 0, 0);
-  for (const [i, j] of all.entries()) {
-    const s = j.href.split('/').filter(Boolean).pop()!;
-    const doc = await upsert(
+async function seedPages(payload: Payload) {
+  for (const page of DEMO_PAGES) {
+    await upsert(
       payload,
-      'posts',
+      'pages',
       'slug',
-      s,
+      page.slug,
       {
-        title: j.title,
-        slug: s,
-        category: j.cat,
-        excerpt: j.desc || j.title,
-        coverImage: media(j.img) ?? null,
-        coverCutout: Boolean(j.cutout),
-        content: paragraphs(POST_BODY[s] || [j.desc || j.title]),
-        author: authorId,
-        publishedAt: new Date(base - i * 7 * 24 * 3600 * 1000).toISOString(),
+        title: page.title,
+        slug: page.slug,
+        pageType: 'policy',
+        policyType: page.policyType,
+        layout: [{ blockType: 'richText', content: richDoc(page.content), width: 'narrow' }],
+        seo: { title: `${page.title} | Linh's Furniture`, description: page.seoDescription },
         _status: 'published',
       },
       { trash: true },
     );
-    out.push(doc.id);
   }
-  return out;
 }
 
 // ---------- 7. Globals ----------
@@ -361,7 +395,7 @@ async function seedGlobals(
     media: (img?: string) => ID | undefined;
     cats: Awaited<ReturnType<typeof seedCategories>>;
     products: Awaited<ReturnType<typeof seedProducts>>;
-    collections: ID[];
+    collections: Map<string, ID>;
     posts: ID[];
   },
 ) {
@@ -388,6 +422,7 @@ async function seedGlobals(
     }),
     hoursText: HOURS_TEXT,
     notificationEmails: [{ email: SITE.email }],
+    bankTransfer: BANK_TRANSFER,
   });
 
   await updateGlobal(payload, 'navigation', {
@@ -420,10 +455,10 @@ async function seedGlobals(
         links: [
           ['Về chúng tôi', '/ve-chung-toi'],
           ['Liên hệ', '/lien-he'],
-          ['Chính sách mua hàng', '/chinh-sach/mua-hang'],
-          ['Giao hàng & lắp đặt', '/chinh-sach/giao-hang'],
-          ['Đổi trả & bảo hành', '/chinh-sach/doi-tra-bao-hanh'],
-          ['Bảo mật dữ liệu', '/chinh-sach/bao-mat'],
+          ['Chính sách thanh toán', '/chinh-sach/thanh-toan'],
+          ['Giao hàng & lắp đặt', '/chinh-sach/giao-hang-lap-dat'],
+          ['Đổi trả', '/chinh-sach/doi-tra'],
+          ['Bảo hành', '/chinh-sach/bao-hanh'],
         ].map(([label, href]) => ({ label, href })),
       },
     ],
@@ -435,11 +470,17 @@ async function seedGlobals(
     ],
   });
 
-  const p = (letter: string) => products.byLetter.get(letter);
+  const tab = (label: string, pick: (p: DemoProduct) => boolean) => ({
+    label,
+    products: DEMO_PRODUCTS.filter(pick)
+      .slice(0, 8)
+      .map((p) => products.byCode.get(p.code))
+      .filter(Boolean),
+  });
   const styleHref = (name: string) =>
     `/phong-cach/${name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/\s+/g, '-')}`;
   const spaceCategory = (href: string) => cats.bySlug.get(href.replace(/^\//, '')) ?? null;
-  const [mainCol, ...smallCols] = collections;
+  const [mainCol, ...smallCols] = DEMO_COLLECTIONS.slice(0, 3).map((c) => collections.get(c.slug));
 
   const layout = [
     {
@@ -517,20 +558,26 @@ async function seedGlobals(
       blockType: 'featuredProducts',
       heading: 'Sản phẩm nổi bật',
       viewAll: { label: 'Xem tất cả', href: '/san-pham', newTab: false },
-      tabs: PRODUCT_TABS.map((t) => ({ label: t.label, products: t.order.split('').map(p).filter(Boolean) })),
+      tabs: [
+        tab('Nổi bật', (p) => Boolean(p.featured)),
+        tab('Mới về', (p) => p.availability === 'new'),
+        tab('Có sẵn tại showroom', (p) => p.availability === 'in-stock'),
+      ],
     },
     {
       blockType: 'journal',
       kicker: 'Cảm hứng',
       heading: 'Không gian sống',
       viewAll: { label: 'Tất cả bài viết', href: '/cam-hung', newTab: false },
-      posts,
+      posts: posts.slice(0, 3),
     },
     {
       blockType: 'brandStory',
       kicker: "Về Linh's Furniture",
       heading: 'Giữ nét đẹp nhà Việt xưa, *vừa vặn* căn hộ hôm nay',
       text: "Từ năm 2016 ở Thảo Điền, Quận 2, Linh's theo đuổi một thẩm mỹ: gỗ trầm, đường chạm tiết chế, tay nắm đồng ấm. Mỗi món đồ được làm để dùng lâu, và có thể làm lại theo đúng kích thước nhà bạn.",
+      image: media('c780.webp') ?? null,
+      alt: "Giường gỗ phản nan trưng bày tại showroom Linh's Furniture, 67 Xuân Thủy, Thảo Điền",
       facts: [
         { value: '2016', label: 'Bắt đầu ở Thảo Điền' },
         { value: 'Gỗ tự nhiên', label: 'Ghi rõ trên từng sản phẩm' },
@@ -616,6 +663,111 @@ async function seedLeads(payload: Payload, saleId: ID, byCode: Map<string, ID>) 
   track('appointments', 'created');
 }
 
+// ---------- 9. CRM demo: lead / lịch hẹn / đơn hàng (đánh dấu bằng email @demo.local) ----------
+// Ngày giờ theo giờ Việt Nam (UTC+7), tính từ hôm nay.
+const VN_OFFSET = 7 * 3600 * 1000;
+function vnDate(inDays: number, time = '12:00') {
+  const vnNow = new Date(Date.now() + VN_OFFSET);
+  const [h, m] = time.split(':').map(Number);
+  return new Date(Date.UTC(vnNow.getUTCFullYear(), vnNow.getUTCMonth(), vnNow.getUTCDate() + inDays, h - 7, m)).toISOString();
+}
+
+async function seedDemoCrm(payload: Payload, users: { admin: ID; sale: ID }, byCode: Map<string, ID>) {
+  const demo = await payload.count({ collection: 'leads', where: { email: { contains: DEMO_EMAIL_DOMAIN } }, ...OPTS });
+  if (demo.totalDocs > 0) {
+    console.log(`  CRM demo: đã có ${demo.totalDocs} lead ${DEMO_EMAIL_DOMAIN} – bỏ qua`);
+    return;
+  }
+  const all = await payload.count({ collection: 'leads', ...OPTS });
+  if (all.totalDocs >= 5) {
+    console.log(`  CRM demo: đã có ${all.totalDocs} lead thật – không thêm dữ liệu demo`);
+    return;
+  }
+  const admin = await payload.findByID({ collection: 'users', id: users.admin, depth: 0, ...OPTS });
+  const sale = await payload.findByID({ collection: 'users', id: users.sale, depth: 0, ...OPTS });
+  const as = (assigned: boolean) => ({ ...OPTS, user: (assigned ? sale : admin) as any, depth: 0 });
+
+  const leadIds = new Map<string, ID>();
+  for (const l of DEMO_LEADS) {
+    const [first, ...rest] = l.steps;
+    let doc: any = await payload.create({
+      collection: 'leads',
+      data: {
+        type: l.type,
+        name: l.name,
+        phone: l.phone,
+        email: l.email,
+        message: l.message,
+        product: l.product ? byCode.get(l.product) : null,
+        productText: l.productText ?? null,
+        preferredDate: l.preferredInDays !== undefined ? vnDate(l.preferredInDays) : null,
+        preferredTime: l.preferredTime ?? null,
+        source: l.source,
+        status: first.status,
+        assignedTo: l.assigned ? users.sale : null,
+        notes: first.note ? [{ note: first.note }] : [],
+      } as any,
+      ...as(l.assigned),
+    });
+    track('leads', 'created');
+    // Đi qua từng trạng thái để có lịch sử trạng thái + ghi chú chăm sóc.
+    for (const step of rest) {
+      doc = await payload.update({
+        collection: 'leads',
+        id: doc.id,
+        data: {
+          status: step.status,
+          notes: [...(doc.notes ?? []), ...(step.note ? [{ note: step.note }] : [])],
+        } as any,
+        ...as(l.assigned),
+      });
+    }
+    leadIds.set(l.key, doc.id);
+  }
+
+  for (const a of DEMO_APPOINTMENTS) {
+    await payload.create({
+      collection: 'appointments',
+      data: {
+        lead: a.lead ? leadIds.get(a.lead) : null,
+        customerName: a.customerName,
+        phone: a.phone,
+        scheduledAt: vnDate(a.inDays, a.time),
+        product: a.product ? byCode.get(a.product) : null,
+        status: a.status,
+        assignedTo: a.assigned ? users.sale : null,
+        note: a.note,
+      } as any,
+      ...as(a.assigned),
+    });
+    track('appointments', 'created');
+  }
+
+  for (const o of DEMO_ORDERS) {
+    // Tạo bằng tài khoản admin để hook ghi nhận người xác nhận thanh toán; đơn giá để trống → hook lấy giá sản phẩm.
+    await payload.create({
+      collection: 'orders',
+      data: {
+        lead: o.lead ? leadIds.get(o.lead) : null,
+        customer: o.customer,
+        items: o.items.map((it) => ({ product: byCode.get(it.product), variantCode: it.variantCode ?? null, quantity: it.quantity })),
+        shippingFee: o.shippingFee ?? 0,
+        discount: o.discount ?? 0,
+        paymentMethod: o.paymentMethod,
+        transferReference: o.transferReference ?? null,
+        paymentStatus: o.paymentStatus,
+        status: o.status,
+        assignedTo: o.assigned ? users.sale : null,
+        notes: o.notes,
+      } as any,
+      ...OPTS,
+      user: admin as any,
+      depth: 0,
+    });
+    track('orders', 'created');
+  }
+}
+
 async function run() {
   const payload = await getPayload({ config });
   console.log('Seeding...');
@@ -629,12 +781,24 @@ async function run() {
   console.log('  ✓ products');
   const collections = await seedCollections(payload, media, products.byCode);
   console.log('  ✓ product-collections');
-  const posts = await seedPosts(payload, media, users.admin);
+  await linkProducts(payload, products.byCode, collections);
+  console.log('  ✓ products: bộ sưu tập + sản phẩm liên quan');
+  const posts = await seedPosts(payload, media, users.admin, products.byCode);
   console.log('  ✓ posts');
+  await seedPages(payload);
+  console.log('  ✓ pages');
   await seedGlobals(payload, { media, cats, products, collections, posts });
   console.log('  ✓ globals');
   await seedLeads(payload, users.sale, products.byCode);
-  console.log('  ✓ leads/appointments');
+  await seedDemoCrm(payload, users, products.byCode);
+  console.log('  ✓ leads/appointments/orders');
+
+  const counts: string[] = [];
+  for (const c of ['products', 'product-collections', 'posts', 'pages', 'media', 'leads', 'appointments', 'orders']) {
+    const { totalDocs } = await payload.count({ collection: c as any, ...OPTS });
+    counts.push(`${c}=${totalDocs}`);
+  }
+  console.log(`\nTổng số: ${counts.join(', ')}`);
 
   console.log('\nKết quả:');
   for (const [k, v] of Object.entries(stats)) console.log(`  ${k.padEnd(24)} created ${v.created}, updated ${v.updated}`);

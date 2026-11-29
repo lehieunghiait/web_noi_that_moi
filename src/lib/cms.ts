@@ -48,6 +48,7 @@ import {
   type Status,
   type StylesData,
 } from '@/data/home';
+import { STATUS_LABEL, priceParts, vnd, type CardProduct } from './product';
 
 type Doc = Record<string, any>;
 export type Locale = 'vi' | 'en';
@@ -165,9 +166,13 @@ export function mediaUrl(media: unknown, size: 'card' | 'thumbnail' | 'large' = 
   if (!m) return '';
   const url = s(m.sizes?.[size]?.url) || s(m.url) || '';
   if (SERVER_URL && url.startsWith(SERVER_URL + '/')) return url.slice(SERVER_URL.length);
+  // File do chính Payload phục vụ (/api/media/file/...) → luôn dùng đường dẫn tương đối,
+  // để next/image tối ưu được ở mọi cổng/miền (không cần remotePatterns).
+  const local = url.match(/^https?:\/\/[^/]+(\/api\/media\/.+)$/);
+  if (local) return local[1];
   return url;
 }
-const mediaAlt = (media: unknown) => s(obj(media)?.alt) || '';
+export const mediaAlt = (media: unknown) => s(obj(media)?.alt) || '';
 
 const linkOf = (g: unknown, def: LinkData | null): LinkData | null => {
   const d = obj(g);
@@ -177,31 +182,46 @@ const linkOf = (g: unknown, def: LinkData | null): LinkData | null => {
   return { label: label || def?.label || '', href: href || def?.href || '#', ...(d?.newTab ? { newTab: true } : {}) };
 };
 
-const STATUS: Record<string, Status> = { 'in-stock': 'Có sẵn tại showroom', new: 'Mới về', 'made-to-order': 'Nhận đặt làm' };
+const STATUS: Record<string, Status> = STATUS_LABEL;
 
-const vnd = (v: number) => `${new Intl.NumberFormat('vi-VN').format(v)}₫`;
-function productPrice(p: Doc): string | undefined {
-  const price = n(p.price);
-  const sale = n(p.salePrice);
-  const v = sale !== undefined && (price === undefined || sale < price) ? sale : price;
-  return v !== undefined && v > 0 ? vnd(v) : undefined;
+/**
+ * Giá hiển thị trên thẻ: giá đang bán (khuyến mãi nếu có) + giá gốc bị gạch.
+ * Sản phẩm không có giá nhưng biến thể có giá → lấy giá thấp nhất của biến thể ("Giá từ").
+ */
+function productPrice(p: Doc): { price?: string; oldPrice?: string; priceFrom?: boolean } {
+  const base = priceParts(p.price, p.salePrice);
+  const variantNows = arr(p.variants)
+    .map((v) => priceParts(v.price, v.salePrice).now)
+    .filter((v): v is number => v !== undefined);
+  if (base.now === undefined && variantNows.length) {
+    const min = Math.min(...variantNows);
+    return { price: vnd(min), priceFrom: new Set(variantNows).size > 1 };
+  }
+  if (base.now === undefined) return {};
+  const priceFrom = variantNows.some((v) => v < base.now!);
+  return {
+    price: vnd(priceFrom ? Math.min(base.now, ...variantNows) : base.now),
+    ...(base.was !== undefined && !priceFrom ? { oldPrice: vnd(base.was) } : {}),
+    ...(priceFrom ? { priceFrom } : {}),
+  };
 }
 const productHref = (p: Doc) => (s(p.slug) ? `/san-pham/${p.slug}` : '/san-pham');
 
-function mapProductCard(p: Doc): ProductCard | null {
+export function mapProductCard(p: Doc): CardProduct | null {
   const name = s(p.name);
   if (!name) return null;
-  const price = productPrice(p);
+  const availability = STATUS[p.availability as string] ? (p.availability as string) : 'in-stock';
   return {
     id: String(p.id),
     name,
     code: s(p.code) || '',
     material: s(p.material) || '',
-    status: STATUS[p.availability as string] || 'Có sẵn tại showroom',
-    img: mediaUrl(p.featuredImage),
+    status: STATUS[availability],
+    availability,
+    img: mediaUrl(p.featuredImage) || mediaUrl(arr(p.gallery)[0]),
     alt: mediaAlt(p.featuredImage) || name,
     href: productHref(p),
-    ...(price ? { price } : {}),
+    ...productPrice(p),
   };
 }
 
@@ -417,7 +437,7 @@ function mapFeaturedProducts(b: Doc): FeaturedProductsData {
   return { heading, viewAll: linkOf(b.viewAll, FEATURED_PRODUCTS_DEFAULT.viewAll), tabs: tabs.length ? tabs : FEATURED_PRODUCTS_DEFAULT.tabs };
 }
 
-function mapPost(p: Doc) {
+export function mapPost(p: Doc) {
   const title = s(p.title);
   if (!title) return null;
   return {
@@ -428,6 +448,7 @@ function mapPost(p: Doc) {
     alt: mediaAlt(p.coverImage) || title,
     href: s(p.slug) ? `/cam-hung/${p.slug}` : '/cam-hung',
     cutout: !!p.coverCutout,
+    date: s(p.publishedAt) || '',
   };
 }
 
@@ -504,3 +525,6 @@ export async function getHomeSections({ draft = false, locale = 'vi' }: { draft?
   const latestPosts = needsLatest ? await getLatestPosts(3, draft, locale) : [];
   return mapHomepage(doc, { site, latestPosts });
 }
+
+// Tiện ích dùng lại cho src/lib/catalog.ts
+export { s as str, n as num, arr, obj, warn };

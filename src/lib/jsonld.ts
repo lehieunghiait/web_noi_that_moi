@@ -1,5 +1,6 @@
 import { HOURS, SITE, type Hours, type Site } from '@/data/site';
 import { openingHoursSpec } from './hours';
+import { priceParts, type ProductDetailView } from './product';
 
 /** "0902317767" → "+84902317767". */
 export const intlPhone = (phone: string) => {
@@ -58,5 +59,43 @@ export function contactJsonLd(site: Site = SITE, hours: Hours = HOURS) {
     geo: { '@type': 'GeoCoordinates', latitude: site.geo.lat, longitude: site.geo.lng },
     hasMap: site.maps,
     openingHoursSpecification: openingHoursSpec(hours),
+  };
+}
+
+const absUrl = (site: Site, src: string) => (/^https?:\/\//.test(src) ? src : `${site.url.replace(/\/$/, '')}${src.startsWith('/') ? '' : '/'}${src}`);
+
+const AVAIL_SCHEMA: Record<string, string> = {
+  'Có sẵn tại showroom': 'https://schema.org/InStock',
+  'Mới về': 'https://schema.org/InStock',
+  'Nhận đặt làm': 'https://schema.org/MadeToOrder',
+};
+
+/** JSON-LD Product cho trang chi tiết sản phẩm (có Offer khi có giá; nhiều biến thể có giá → AggregateOffer). */
+export function productJsonLd(p: ProductDetailView, site: Site = SITE, description?: string) {
+  const url = `${site.url.replace(/\/$/, '')}/san-pham/${p.slug}`;
+  const availability = AVAIL_SCHEMA[p.status] ?? 'https://schema.org/InStock';
+  const seller = { '@type': 'FurnitureStore', name: site.name, url: site.url };
+  const base = priceParts(p.price, p.salePrice).now;
+  const variantPrices = p.variants
+    .map((v) => priceParts(v.price ?? p.price, v.price !== undefined ? v.salePrice : v.salePrice ?? p.salePrice).now)
+    .filter((x): x is number => x !== undefined);
+  const prices = [...(base !== undefined ? [base] : []), ...variantPrices];
+  const offers = !prices.length
+    ? undefined
+    : new Set(prices).size > 1
+      ? { '@type': 'AggregateOffer', priceCurrency: 'VND', lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: Math.max(p.variants.length, 1), availability, url, seller }
+      : { '@type': 'Offer', priceCurrency: 'VND', price: prices[0], availability, url, seller, itemCondition: 'https://schema.org/NewCondition' };
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: p.name,
+    sku: p.code,
+    mpn: p.code,
+    url,
+    image: p.images.map((im) => absUrl(site, im.src)),
+    ...(description || p.shortDescription ? { description: description || p.shortDescription } : {}),
+    ...(p.material ? { material: p.material } : {}),
+    brand: { '@type': 'Brand', name: site.name },
+    ...(offers ? { offers } : {}),
   };
 }

@@ -1,0 +1,71 @@
+// Kiểu dữ liệu & tiện ích sản phẩm dùng chung cho server lẫn client component (không import Payload ở đây).
+import type { ProductCard, Status } from '@/data/home';
+
+/** Định dạng tiền: 12500000 → "12.500.000₫". */
+export const vnd = (v: number) => `${new Intl.NumberFormat('vi-VN').format(Math.round(v))}₫`;
+
+const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined);
+
+/** Giá đang bán + giá gốc (khi có khuyến mãi thấp hơn giá gốc). */
+export function priceParts(price?: number | null, salePrice?: number | null): { now?: number; was?: number } {
+  const p = num(price);
+  const s = num(salePrice);
+  if (s !== undefined && (p === undefined || s < p)) return { now: s, was: p };
+  return { now: p };
+}
+
+/** Ảnh tuyệt đối (CDN/S3) không qua tối ưu ảnh của Next để khỏi cần cấu hình remotePatterns. */
+export const isRemote = (src: string) => /^https?:\/\//.test(src);
+
+/** Thẻ sản phẩm (trang chủ, danh mục, sản phẩm liên quan). */
+export type CardProduct = ProductCard & {
+  /** Giá gốc (bị gạch) khi đang khuyến mãi. */
+  oldPrice?: string;
+  /** Có biến thể giá khác nhau → hiển thị "Giá từ". */
+  priceFrom?: boolean;
+  /** Mã tình trạng: in-stock | new | made-to-order. */
+  availability?: string;
+  /** Slug danh mục của sản phẩm + các danh mục cha (để lọc). */
+  cats?: string[];
+};
+
+export const STATUS_LABEL: Record<string, Status> = {
+  'in-stock': 'Có sẵn tại showroom',
+  new: 'Mới về',
+  'made-to-order': 'Nhận đặt làm',
+};
+export const STATUS_CODE: Record<Status, string> = {
+  'Có sẵn tại showroom': 'in-stock',
+  'Mới về': 'new',
+  'Nhận đặt làm': 'made-to-order',
+};
+export const STATUS_TONE: Record<Status, string> = {
+  'Có sẵn tại showroom': 'tag-jade',
+  'Mới về': 'tag-ink',
+  'Nhận đặt làm': 'tag-terra',
+};
+
+export type ProductImage = { src: string; thumb: string; alt: string };
+export type ProductVariantView = {
+  code: string;
+  size?: string;
+  color?: string;
+  material?: string;
+  price?: number;
+  salePrice?: number;
+  image?: ProductImage;
+  inStock: boolean;
+};
+export type ProductDetailView = {
+  id: string;
+  slug: string;
+  name: string;
+  code: string;
+  material: string;
+  status: Status;
+  price?: number;
+  salePrice?: number;
+  shortDescription?: string;
+  images: ProductImage[];
+  variants: ProductVariantView[];
+};

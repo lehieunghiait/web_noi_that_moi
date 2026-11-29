@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import CmsImage from '@/components/CmsImage';
+import { getHomeSections } from '@/lib/cms';
 
 export const metadata: Metadata = {
   title: "Về Linh's Furniture – Nội thất Gỗ Thảo Điền từ 2016",
@@ -48,7 +50,17 @@ const values = [
   },
 ];
 
-export default function VeChungToiPage() {
+// ISR 60 giây.
+export const revalidate = 60;
+
+export default async function VeChungToiPage() {
+  // Ảnh lấy từ khối "Câu chuyện thương hiệu" và ảnh hero của trang chủ trong CMS (nếu có).
+  const sections = await getHomeSections();
+  const story = sections.find((s) => s.type === 'brandStory');
+  const hero = sections.find((s) => s.type === 'hero');
+  const storyImg = story?.type === 'brandStory' && story.data.img ? { src: story.data.img, alt: story.data.alt || "Câu chuyện Linh's Furniture" } : null;
+  const heroSlide = hero?.type === 'hero' ? hero.data.slides.find((s) => s.src) : undefined;
+  const showroomImg = heroSlide ? { src: heroSlide.src, alt: heroSlide.alt } : null;
   return (
     <>
       {/* ===== 1. Hero ===== */}
@@ -85,10 +97,16 @@ export default function VeChungToiPage() {
         <div className="vct-story-grid">
           {/* Placeholder ảnh */}
           <div className="vct-story-img-wrap">
-            <div className="vct-placeholder vct-story-placeholder" aria-hidden="true">
-              <CameraIcon />
-              <span className="vct-placeholder-label">Ảnh câu chuyện</span>
-            </div>
+            {storyImg ? (
+              <div className="vct-story-placeholder vct-story-photo">
+                <CmsImage src={storyImg.src} alt={storyImg.alt} sizes="(max-width: 900px) 100vw, 50vw" />
+              </div>
+            ) : (
+              <div className="vct-placeholder vct-story-placeholder" aria-hidden="true">
+                <CameraIcon />
+                <span className="vct-placeholder-label">Ảnh câu chuyện</span>
+              </div>
+            )}
           </div>
 
           {/* Text */}
@@ -127,10 +145,16 @@ export default function VeChungToiPage() {
 
       {/* ===== 5. Team / Showroom ===== */}
       <section className="vct-showroom">
-        <div className="vct-showroom-placeholder" aria-hidden="true">
-          <CameraIcon />
-          <span className="vct-placeholder-label">Ảnh showroom</span>
-        </div>
+        {showroomImg ? (
+          <div className="vct-showroom-photo">
+            <CmsImage src={showroomImg.src} alt={showroomImg.alt} sizes="100vw" />
+          </div>
+        ) : (
+          <div className="vct-showroom-placeholder" aria-hidden="true">
+            <CameraIcon />
+            <span className="vct-placeholder-label">Ảnh showroom</span>
+          </div>
+        )}
         <div className="vct-showroom-overlay">
           <div className="wrap vct-showroom-content">
             <p className="kicker light">Showroom</p>

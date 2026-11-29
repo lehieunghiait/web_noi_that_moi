@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { SPACES, type SpaceItem } from '@/data/home';
 import Icon from './Icon';
+import CmsImage, { CameraGlyph } from './CmsImage';
 
 const GAP = 20;
 const AUTO_SPEED = 0.4; // px/frame
@@ -92,14 +93,16 @@ export default function SpacesCarousel({ items = SPACES }: { items?: SpaceItem[]
       <div ref={trackRef} className="sc-track">
         {items.map((s, i) => (
           <Link key={`${s.name}-${i}`} href={s.href} className="sc-card card">
-            <span className="sc-img space-img-empty">
-              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="3" y="5" width="18" height="14" rx="2" />
-                <circle cx="12" cy="12" r="3" />
-                <path d="M8.5 5 L9.5 3 h5 l1 2" />
-              </svg>
-              <span className="space-img-label">Ảnh sắp cập nhật</span>
-            </span>
+            {s.img ? (
+              <span className={`sc-img sc-img-photo${s.cutout ? ' cutout' : ''}`}>
+                <CmsImage src={s.img} alt={s.alt} sizes="(max-width: 760px) 80vw, 360px" />
+              </span>
+            ) : (
+              <span className="sc-img space-img-empty">
+                <CameraGlyph size={30} />
+                <span className="space-img-label">Ảnh sắp cập nhật</span>
+              </span>
+            )}
             <span className="sc-name card-title">{s.name}</span>
           </Link>
         ))}

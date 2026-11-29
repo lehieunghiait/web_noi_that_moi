@@ -1,8 +1,6 @@
 import type { Metadata } from 'next';
 import { draftMode } from 'next/headers';
-import FeaturedProducts from '@/components/FeaturedProducts';
-import { BrandStory, FeaturedCollections, Hero, Journal, ShopBySpace, StyleExplorer } from '@/components/HomeSections';
-import type { HomeSection } from '@/data/home';
+import SectionRenderer from '@/components/SectionRenderer';
 import { getHomeSections, getHomepage, mediaUrl } from '@/lib/cms';
 
 // ISR 60 giây; khi bật draft mode (xem trước từ admin) Next tự render động mỗi request.
@@ -20,19 +18,6 @@ export async function generateMetadata(): Promise<Metadata> {
       ? { openGraph: { ...(seo?.title ? { title: seo.title } : {}), ...(seo?.description ? { description: seo.description } : {}), ...(image ? { images: [image] } : {}) } }
       : {}),
   };
-}
-
-function Section({ section }: { section: HomeSection }) {
-  switch (section.type) {
-    case 'hero': return <Hero data={section.data} />;
-    case 'featuredCollections': return <FeaturedCollections data={section.data} />;
-    case 'styles': return <StyleExplorer data={section.data} />;
-    case 'spaces': return <ShopBySpace data={section.data} />;
-    case 'featuredProducts': return <FeaturedProducts data={section.data} />;
-    case 'journal': return <Journal data={section.data} />;
-    case 'brandStory': return <BrandStory data={section.data} />;
-    default: return null;
-  }
 }
 
 const faqSchema = {
@@ -74,7 +59,7 @@ export default async function HomePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
-      {sections.map((s, i) => <Section key={`${s.type}-${i}`} section={s} />)}
+      {sections.map((s, i) => <SectionRenderer key={`${s.type}-${i}`} section={s} />)}
     </>
   );
 }

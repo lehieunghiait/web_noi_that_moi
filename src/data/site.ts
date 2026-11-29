@@ -78,7 +78,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
   {
     title: "Về Linh's & hỗ trợ",
     ariaLabel: "Về Linh's và hỗ trợ",
-    links: [['Về chúng tôi', '/ve-chung-toi'], ['Liên hệ', '/lien-he'], ['Chính sách mua hàng', '/chinh-sach/mua-hang'], ['Giao hàng & lắp đặt', '/chinh-sach/giao-hang'], ['Đổi trả & bảo hành', '/chinh-sach/doi-tra-bao-hanh'], ['Bảo mật dữ liệu', '/chinh-sach/bao-mat']].map(([label, href]) => ({ label, href })),
+    links: [['Về chúng tôi', '/ve-chung-toi'], ['Liên hệ', '/lien-he'], ['Chính sách thanh toán', '/chinh-sach/thanh-toan'], ['Giao hàng & lắp đặt', '/chinh-sach/giao-hang-lap-dat'], ['Đổi trả', '/chinh-sach/doi-tra'], ['Bảo hành', '/chinh-sach/bao-hanh']].map(([label, href]) => ({ label, href })),
   },
 ];
 

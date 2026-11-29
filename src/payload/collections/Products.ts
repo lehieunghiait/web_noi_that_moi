@@ -1,3 +1,4 @@
+import { moneyComponents } from '../fields/money';
 import type { CollectionConfig, Field } from 'payload';
 import { adminFieldOnly, isAdmin, publishedOrLoggedIn } from '../access';
 import { auditAfterChange, auditAfterDelete } from '../hooks/auditLog';
@@ -20,7 +21,7 @@ const priceFields = (): Field[] => [
         min: 0,
         label: { vi: 'Giá (VNĐ)', en: 'Price (VND)' },
         access: priceAccess,
-        admin: { width: '50%', description: { vi: 'Để trống = "Liên hệ"', en: 'Empty = "Contact us"' } },
+        admin: { components: moneyComponents, width: '50%', description: { vi: 'Để trống = "Liên hệ"', en: 'Empty = "Contact us"' } },
       },
       {
         name: 'salePrice',
@@ -28,7 +29,7 @@ const priceFields = (): Field[] => [
         min: 0,
         label: { vi: 'Giá khuyến mãi (VNĐ)', en: 'Sale price (VND)' },
         access: priceAccess,
-        admin: { width: '50%' },
+        admin: { components: moneyComponents, width: '50%' },
       },
     ],
   },

@@ -1,3 +1,4 @@
+import { moneyComponents } from '../fields/money';
 import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload';
 import { adminFieldOnly, adminOrAssigned, isAdmin, isAdminUser, isLoggedIn } from '../access';
 import { auditAfterChange, auditAfterDelete } from '../hooks/auditLog';
@@ -190,13 +191,13 @@ export const Orders: CollectionConfig = {
               min: 0,
               label: { vi: `Đơn giá (${money.vi})`, en: `Unit price (${money.en})` },
               access: { create: adminFieldOnly, update: adminFieldOnly },
-              admin: { description: { vi: 'Để trống = lấy giá sản phẩm', en: 'Empty = product price' } },
+              admin: { components: moneyComponents, description: { vi: 'Để trống = lấy giá sản phẩm', en: 'Empty = product price' } },
             },
             {
               name: 'lineTotal',
               type: 'number',
               label: { vi: `Thành tiền (${money.vi})`, en: `Line total (${money.en})` },
-              admin: { readOnly: true },
+              admin: { components: moneyComponents, readOnly: true },
             },
           ],
         },
@@ -208,6 +209,7 @@ export const Orders: CollectionConfig = {
         {
           name: 'shippingFee',
           type: 'number',
+          admin: { components: moneyComponents },
           min: 0,
           defaultValue: 0,
           label: { vi: `Phí vận chuyển (${money.vi})`, en: `Shipping fee (${money.en})` },
@@ -216,6 +218,7 @@ export const Orders: CollectionConfig = {
         {
           name: 'discount',
           type: 'number',
+          admin: { components: moneyComponents },
           min: 0,
           defaultValue: 0,
           label: { vi: `Giảm giá (${money.vi})`, en: `Discount (${money.en})` },
@@ -225,7 +228,7 @@ export const Orders: CollectionConfig = {
           name: 'total',
           type: 'number',
           label: { vi: `Tổng cộng (${money.vi})`, en: `Total (${money.en})` },
-          admin: { readOnly: true },
+          admin: { components: moneyComponents, readOnly: true },
         },
       ],
     },

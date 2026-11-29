@@ -3,17 +3,11 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { FEATURED_PRODUCTS_DEFAULT, type FeaturedProductsData, type Status } from '@/data/home';
-import Icon from './Icon';
+import { FEATURED_PRODUCTS_DEFAULT, type FeaturedProductsData } from '@/data/home';
+import ProductCell from './ProductCard';
 import { RevealSection } from './AnimatedSection';
 
 gsap.registerPlugin(ScrollTrigger);
-
-const tone: Record<Status, string> = {
-  'Có sẵn tại showroom': 'tag-jade',
-  'Mới về': 'tag-ink',
-  'Nhận đặt làm': 'tag-terra',
-};
 
 export default function FeaturedProducts({ data = FEATURED_PRODUCTS_DEFAULT }: { data?: FeaturedProductsData }) {
   const TABS = data.tabs.length ? data.tabs : FEATURED_PRODUCTS_DEFAULT.tabs;
@@ -83,39 +77,7 @@ export default function FeaturedProducts({ data = FEATURED_PRODUCTS_DEFAULT }: {
 
       <div ref={gridRef} className="pgrid" role="tabpanel">
         {list.map((p, i) => (
-          <article key={`${p.id}-${i}`} className="pcell card">
-            <div className="pcell-top">
-              <span className={`tag ${tone[p.status]}`}>{p.status}</span>
-              <button
-                className="icon-btn sm"
-                aria-label={`Lưu ${p.name} vào yêu thích`}
-              >
-                <Icon name="heart" size={18} stroke={1.5} />
-              </button>
-            </div>
-            <Link
-              href={p.href}
-              className="pcell-img pcell-img-placeholder"
-              tabIndex={-1}
-              aria-hidden="true"
-            >
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="5" width="18" height="14" rx="2" />
-                <circle cx="12" cy="12" r="3" />
-                <path d="M8.5 5 L9.5 3 h5 l1 2" />
-              </svg>
-            </Link>
-            <h3 className="pcell-name">
-              <Link href={p.href} className="card-title">{p.name}</Link>
-            </h3>
-            <p className="muted small">{p.code} · {p.material}</p>
-            <div className="pcell-foot">
-              <span>
-                <span className="muted xsmall">Giá từ </span><b>{p.price ?? '[GIÁ]'}</b>
-              </span>
-              <Link href={p.href} className="link-more small">Xem chi tiết</Link>
-            </div>
-          </article>
+          <ProductCell key={`${p.id}-${i}`} p={p} />
         ))}
       </div>
       {data.viewAll && (

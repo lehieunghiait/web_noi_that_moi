@@ -1,5 +1,5 @@
-import Image from 'next/image';
 import Link from 'next/link';
+import CmsImage, { CameraGlyph } from './CmsImage';
 import {
   BRAND_STORY_DEFAULT,
   COLLECTIONS_DEFAULT,
@@ -48,27 +48,52 @@ export function FeaturedCollections({ data = COLLECTIONS_DEFAULT }: { data?: Col
 
       <div className="collections">
         <ImageReveal className="col-main-wrap">
-          <Link href={main.href} className="col-main card col-placeholder" style={{ position: 'relative', display: 'block' }}>
-            <span className="col-caption-placeholder">
-              <span className="kicker light">{main.kicker}</span>
-              <span className="col-title card-title">{main.name}</span>
-              <span className="underline">{data.mainLinkLabel}</span>
-            </span>
-          </Link>
+          {main.img ? (
+            <Link href={main.href} className={`col-main card${main.cutout ? ' cutout' : ''}`} style={{ position: 'relative', display: 'block' }}>
+              <CmsImage src={main.img} alt={main.alt} sizes="(max-width: 760px) 100vw, 55vw" position={main.pos} />
+              <span className={`col-caption${main.cutout ? '' : ' dark'}`}>
+                <span className={`kicker${main.cutout ? '' : ' light'}`}>{main.kicker}</span>
+                <span className="col-title card-title">{main.name}</span>
+                <span className="underline">{data.mainLinkLabel}</span>
+              </span>
+            </Link>
+          ) : (
+            <Link href={main.href} className="col-main card col-placeholder" style={{ position: 'relative', display: 'block' }}>
+              <span className="col-caption-placeholder">
+                <span className="kicker light">{main.kicker}</span>
+                <span className="col-title card-title">{main.name}</span>
+                <span className="underline">{data.mainLinkLabel}</span>
+              </span>
+            </Link>
+          )}
         </ImageReveal>
 
         <StaggerReveal className="col-side" stagger={0.15}>
           {small.map((c, i) => (
-            <Link
-              key={`${c.name}-${i}`}
-              href={c.href}
-              className={`col-small card col-placeholder`}
-            >
-              <span className={`col-caption-placeholder ${c.cutout ? '' : ''}`}>
-                <span className="kicker">{c.kicker}</span>
-                <span className="col-title sm">{c.name}</span>
-              </span>
-            </Link>
+            c.img ? (
+              <Link
+                key={`${c.name}-${i}`}
+                href={c.href}
+                className={`col-small card${c.cutout ? ' cutout' : ''}`}
+              >
+                <CmsImage src={c.img} alt={c.alt} sizes="(max-width: 760px) 100vw, 45vw" position={c.pos} />
+                <span className={`col-caption${c.cutout ? '' : ' dark'}`}>
+                  <span className={`kicker${c.cutout ? '' : ' light'}`}>{c.kicker}</span>
+                  <span className="col-title sm card-title">{c.name}</span>
+                </span>
+              </Link>
+            ) : (
+              <Link
+                key={`${c.name}-${i}`}
+                href={c.href}
+                className="col-small card col-placeholder"
+              >
+                <span className="col-caption-placeholder">
+                  <span className="kicker">{c.kicker}</span>
+                  <span className="col-title sm">{c.name}</span>
+                </span>
+              </Link>
+            )
           ))}
         </StaggerReveal>
       </div>
@@ -101,13 +126,15 @@ export function StyleExplorer({ data = STYLES_DEFAULT }: { data?: StylesData }) 
               href={s.href}
               className="style card"
             >
-              <span className="style-arch style-arch-placeholder">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="14" rx="2" />
-                  <circle cx="12" cy="12" r="3" />
-                  <path d="M8.5 5 L9.5 3 h5 l1 2" />
-                </svg>
-              </span>
+              {s.img ? (
+                <span className="style-arch">
+                  <CmsImage src={s.img} alt={s.alt} sizes="(max-width: 760px) 72vw, 25vw" />
+                </span>
+              ) : (
+                <span className="style-arch style-arch-placeholder">
+                  <CameraGlyph />
+                </span>
+              )}
               <span className="style-name card-title">{s.name}</span>
               <span className="muted small center-text">{s.desc}</span>
             </Link>
@@ -155,9 +182,10 @@ export function Journal({ data = JOURNAL_DEFAULT }: { data?: JournalData }) {
         <ImageReveal className="journal-main-wrap">
           <Link
             href={main.href}
-            className="journal-main card journal-main-placeholder"
+            className={`journal-main card${main.img ? '' : ' journal-main-placeholder'}`}
             style={{ display: 'flex', position: 'relative', flexDirection: 'column', justifyContent: 'flex-end' }}
           >
+            {main.img && <CmsImage src={main.img} alt={main.alt} sizes="(max-width: 760px) 100vw, 60vw" />}
             <span className="journal-note">
               <span className="kicker accent">{main.cat}</span>
               <span className="journal-title card-title">{main.title}</span>
@@ -173,13 +201,15 @@ export function Journal({ data = JOURNAL_DEFAULT }: { data?: JournalData }) {
               href={j.href}
               className="journal-item card"
             >
-              <span className="journal-img journal-img-placeholder">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="14" rx="2" />
-                  <circle cx="12" cy="12" r="3" />
-                  <path d="M8.5 5 L9.5 3 h5 l1 2" />
-                </svg>
-              </span>
+              {j.img ? (
+                <span className={`journal-img${j.cutout ? ' cutout' : ''}`}>
+                  <CmsImage src={j.img} alt={j.alt} sizes="(max-width: 760px) 100vw, 40vw" />
+                </span>
+              ) : (
+                <span className="journal-img journal-img-placeholder">
+                  <CameraGlyph size={26} />
+                </span>
+              )}
               <span className="kicker accent">{j.cat}</span>
               <span className="journal-title sm card-title">{j.title}</span>
             </Link>
@@ -193,16 +223,20 @@ export function Journal({ data = JOURNAL_DEFAULT }: { data?: JournalData }) {
 export function BrandStory({ data = BRAND_STORY_DEFAULT }: { data?: BrandStoryData }) {
   return (
     <section className="story">
-      <div className="story-img-wrap story-img-placeholder">
-        <div className="story-img story-img-empty">
-          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect x="3" y="5" width="18" height="14" rx="2" />
-            <circle cx="12" cy="12" r="3" />
-            <path d="M8.5 5 L9.5 3 h5 l1 2" />
-          </svg>
-          <span className="story-img-label">Ảnh sắp cập nhật</span>
+      {data.img ? (
+        <div className="story-img-wrap">
+          <div className="story-img">
+            <CmsImage src={data.img} alt={data.alt} sizes="(max-width: 760px) 100vw, 50vw" />
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="story-img-wrap story-img-placeholder">
+          <div className="story-img story-img-empty">
+            <CameraGlyph size={40} />
+            <span className="story-img-label">Ảnh sắp cập nhật</span>
+          </div>
+        </div>
+      )}
 
       <div className="story-copy">
         <RevealSection delay={0.1}>
