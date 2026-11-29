@@ -1,0 +1,55 @@
+// Chỉ dùng ở server. Ghép khối "Phong cách" của trang chủ (CMS) với nội dung chi tiết trong src/data/styles.ts.
+import { STYLES_DEFAULT, type StyleItem, type StylesData } from '@/data/home';
+import { STYLE_DETAILS, styleSlug, type StyleDetail } from '@/data/styles';
+import { getHomeSections } from './cms';
+
+export type StyleView = StyleItem & { slug: string; detail: StyleDetail };
+
+/** Slug từ href "/phong-cach/<slug>" của CMS, nếu không thì từ tên. */
+const slugOf = (it: StyleItem) => {
+  const m = it.href.match(/^\/phong-cach\/([^/?#]+)/);
+  return m ? decodeURIComponent(m[1]) : styleSlug(it.name);
+};
+
+/** Phong cách admin thêm trong CMS nhưng chưa có nội dung chi tiết → nội dung tối thiểu từ mô tả ngắn. */
+const genericDetail = (it: StyleItem, slug: string): StyleDetail => ({
+  slug,
+  name: it.name,
+  headline: it.name,
+  intro: it.desc,
+  story: [],
+  traits: [],
+  palette: [],
+  materials: [],
+  tips: [],
+  gallery: it.img ? [{ src: it.img, alt: it.alt }] : [],
+  codes: [],
+  keywords: [],
+});
+
+export async function getStyles(): Promise<{ head: StylesData; items: StyleView[] }> {
+  const sections = await getHomeSections();
+  const block = sections.find((s) => s.type === 'styles');
+  const head = block?.type === 'styles' ? block.data : STYLES_DEFAULT;
+  const items = head.items.map((it) => {
+    const slug = slugOf(it);
+    const detail = STYLE_DETAILS.find((d) => d.slug === slug || styleSlug(d.name) === styleSlug(it.name)) ?? genericDetail(it, slug);
+    // Ảnh/alt/mô tả từ CMS; trống → ảnh đầu bộ sưu tập ảnh.
+    return {
+      ...it,
+      img: it.img || detail.gallery[0]?.src || '',
+      alt: it.alt || detail.gallery[0]?.alt || it.name,
+      href: `/phong-cach/${detail.slug}`,
+      slug: detail.slug,
+      detail,
+    };
+  });
+  return { head, items };
+}
+
+export async function getStyle(slug: string) {
+  const { items } = await getStyles();
+  const idx = items.findIndex((s) => s.slug === slug);
+  if (idx < 0) return null;
+  return { style: items[idx], others: items.filter((_, i) => i !== idx) };
+}
