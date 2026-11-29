@@ -1,5 +1,11 @@
 import type { Metadata } from 'next';
-import { SITE, HOURS_TEXT } from '@/data/site';
+import { Fragment } from 'react';
+import { SITE } from '@/data/site';
+import { getSiteData } from '@/lib/cms';
+import { dayRangeLabel, fmtHour, groupHours } from '@/lib/hours';
+import { contactJsonLd } from '@/lib/jsonld';
+
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Liên hệ & Showroom Nội thất Quận 2 | Linh's Furniture",
@@ -11,43 +17,6 @@ export const metadata: Metadata = {
     description:
       'Ghé xem trực tiếp giường, tủ, bàn ăn gỗ tự nhiên tại 67 Xuân Thủy, Thảo Điền, Quận 2. Mở cửa cả tuần.',
   },
-};
-
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'FurnitureStore',
-  name: SITE.name,
-  url: SITE.url,
-  telephone: '+84902317767',
-  email: SITE.email,
-  address: {
-    '@type': 'PostalAddress',
-    streetAddress: '67 Xuân Thủy',
-    addressLocality: 'Thảo Điền, Quận 2',
-    addressRegion: 'TP. Hồ Chí Minh',
-    postalCode: '700000',
-    addressCountry: 'VN',
-  },
-  geo: {
-    '@type': 'GeoCoordinates',
-    latitude: SITE.geo.lat,
-    longitude: SITE.geo.lng,
-  },
-  hasMap: SITE.maps,
-  openingHoursSpecification: [
-    {
-      '@type': 'OpeningHoursSpecification',
-      dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-      opens: '09:00',
-      closes: '19:00',
-    },
-    {
-      '@type': 'OpeningHoursSpecification',
-      dayOfWeek: 'Sunday',
-      opens: '09:00',
-      closes: '18:00',
-    },
-  ],
 };
 
 const transport = [
@@ -87,7 +56,13 @@ const faqs = [
   },
 ];
 
-export default function LienHePage() {
+export default async function LienHePage() {
+  // Thông tin showroom từ CMS (Global "Thông tin showroom"); lỗi/trống → dữ liệu mặc định.
+  const { site, hours, hoursText } = await getSiteData();
+  const jsonLd = contactJsonLd(site, hours);
+  // Địa chỉ trùng mặc định → giữ cách trình bày chi tiết cũ; khác → hiển thị chuỗi từ CMS.
+  const defaultAddress = site.address === SITE.address;
+  const hourGroups = groupHours(hours);
   return (
     <>
       <script
@@ -100,16 +75,16 @@ export default function LienHePage() {
         <div className="wrap lienhe-topbar-in">
           <span className="lienhe-topbar-item">
             <span>📍</span>
-            <strong>67 Xuân Thủy, Thảo Điền, Quận 2</strong>
+            <strong>{site.addressShort === SITE.addressShort ? '67 Xuân Thủy, Thảo Điền, Quận 2' : site.addressShort}</strong>
           </span>
           <span className="lienhe-topbar-item">
             <span>🕐</span>
-            <span>{HOURS_TEXT}</span>
+            <span>{hoursText}</span>
           </span>
           <span className="lienhe-topbar-item">
             <span>📞</span>
-            <a href={`tel:${SITE.phone}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-              <strong>{SITE.phoneDisplay}</strong>
+            <a href={`tel:${site.phone}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+              <strong>{site.phoneDisplay}</strong>
             </a>
           </span>
         </div>
@@ -134,36 +109,44 @@ export default function LienHePage() {
             <address className="lienhe-address">
               <div className="lienhe-row">
                 <span className="lienhe-label">Địa chỉ</span>
-                <span>
-                  <strong>67 Xuân Thủy, Phường An Khánh</strong><br />
-                  Thảo Điền, Quận 2, TP. Hồ Chí Minh
-                </span>
+                {defaultAddress ? (
+                  <span>
+                    <strong>67 Xuân Thủy, Phường An Khánh</strong><br />
+                    Thảo Điền, Quận 2, TP. Hồ Chí Minh
+                  </span>
+                ) : (
+                  <span><strong>{site.address}</strong></span>
+                )}
               </div>
               <div className="lienhe-row">
                 <span className="lienhe-label">Giờ mở cửa</span>
                 <span>
-                  Thứ 2 – Thứ 7: <strong>9:00 – 19:00</strong><br />
-                  Chủ nhật: <strong>9:00 – 18:00</strong>
+                  {hourGroups.length ? hourGroups.map((g, i) => (
+                    <Fragment key={g.days.join('')}>
+                      {i > 0 && <br />}
+                      {dayRangeLabel(g.days)}: <strong>{fmtHour(g.open)} – {fmtHour(g.close)}</strong>
+                    </Fragment>
+                  )) : hoursText}
                 </span>
               </div>
               <div className="lienhe-row">
                 <span className="lienhe-label">Điện thoại</span>
                 <span>
-                  <a href={`tel:${SITE.phone}`} className="lienhe-phone">
-                    {SITE.phoneDisplay}
+                  <a href={`tel:${site.phone}`} className="lienhe-phone">
+                    {site.phoneDisplay}
                   </a>
                   <span className="muted small"> (gọi &amp; Zalo)</span>
                 </span>
               </div>
               <div className="lienhe-row">
                 <span className="lienhe-label">Email</span>
-                <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+                <a href={`mailto:${site.email}`}>{site.email}</a>
               </div>
             </address>
 
             <div className="lienhe-actions">
               <a
-                href={SITE.maps}
+                href={site.maps}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-primary btn-square"
@@ -171,7 +154,7 @@ export default function LienHePage() {
                 Chỉ đường Google Maps
               </a>
               <a
-                href={SITE.zalo}
+                href={site.zalo}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-ghost btn-square"
@@ -233,7 +216,7 @@ export default function LienHePage() {
         </p>
         <div className="lienhe-booking-actions">
           <a
-            href={SITE.zalo}
+            href={site.zalo}
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-outline-light btn-square"
@@ -241,10 +224,10 @@ export default function LienHePage() {
             Đặt lịch qua Zalo
           </a>
           <a
-            href={`tel:${SITE.phone}`}
+            href={`tel:${site.phone}`}
             className="btn btn-outline-light btn-square"
           >
-            {SITE.phoneDisplay}
+            {site.phoneDisplay}
           </a>
         </div>
       </div>

@@ -1,6 +1,18 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { COLLECTIONS, JOURNAL, SPACES, STYLES } from '@/data/home';
+import {
+  BRAND_STORY_DEFAULT,
+  COLLECTIONS_DEFAULT,
+  JOURNAL_DEFAULT,
+  SPACES_DEFAULT,
+  STYLES_DEFAULT,
+  type BrandStoryData,
+  type CollectionsData,
+  type JournalData,
+  type SpacesData,
+  type StylesData,
+} from '@/data/home';
+import { withEm } from './Em';
 import BookingButton from './BookingButton';
 import {
   CountUp,
@@ -16,19 +28,21 @@ import SpacesCarousel from './SpacesCarousel';
 // Hero được tách ra HeroAnimated (client component)
 // File này export các section còn lại
 
-export function FeaturedCollections() {
-  const { main, small } = COLLECTIONS;
+export function FeaturedCollections({ data = COLLECTIONS_DEFAULT }: { data?: CollectionsData }) {
+  const { main, small } = data;
   return (
-    <section id="bo-suu-tap" className="wrap section">
+    <section id={data.anchor || undefined} className="wrap section">
       <RevealSection>
         <div className="section-head split">
           <div>
-            <p className="kicker accent">Bộ sưu tập</p>
-            <RevealHeading as="h2" className="h2">Bộ sưu tập nổi bật</RevealHeading>
+            <p className="kicker accent">{data.kicker}</p>
+            <RevealHeading as="h2" className="h2">{withEm(data.heading)}</RevealHeading>
           </div>
-          <p className="muted measure">
-            Mỗi bộ sưu tập là một cách sống: chọn một bộ, xem trọn những món đi cùng nhau.
-          </p>
+          {data.intro && (
+            <p className="muted measure">
+              {data.intro}
+            </p>
+          )}
         </div>
       </RevealSection>
 
@@ -38,15 +52,15 @@ export function FeaturedCollections() {
             <span className="col-caption-placeholder">
               <span className="kicker light">{main.kicker}</span>
               <span className="col-title card-title">{main.name}</span>
-              <span className="underline">Khám phá bộ sưu tập</span>
+              <span className="underline">{data.mainLinkLabel}</span>
             </span>
           </Link>
         </ImageReveal>
 
         <StaggerReveal className="col-side" stagger={0.15}>
-          {small.map((c) => (
+          {small.map((c, i) => (
             <Link
-              key={c.name}
+              key={`${c.name}-${i}`}
               href={c.href}
               className={`col-small card col-placeholder`}
             >
@@ -62,32 +76,29 @@ export function FeaturedCollections() {
   );
 }
 
-export function StyleExplorer() {
+export function StyleExplorer({ data = STYLES_DEFAULT }: { data?: StylesData }) {
   return (
     <section className="band section-band">
       <div className="wrap">
         <RevealSection>
           <div className="section-head center">
-            <p className="kicker accent">Phong cách nội thất</p>
+            <p className="kicker accent">{data.kicker}</p>
             <RevealHeading as="h2" className="h2">
-              Bạn thuộc về <i>phong cách</i> nào?
+              {withEm(data.heading)}
             </RevealHeading>
-            <p className="muted">
-              Chọn một phong cách để xem không gian mẫu và những sản phẩm được dùng trong đó.
-            </p>
+            {data.intro && (
+              <p className="muted">
+                {data.intro}
+              </p>
+            )}
           </div>
         </RevealSection>
 
         <StaggerReveal className="styles rail" stagger={0.1} y={40}>
-          {STYLES.map((s) => (
+          {data.items.map((s, i) => (
             <Link
-              key={s.name}
-              href={`/phong-cach/${s.name
-                .toLowerCase()
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .replace(/đ/g, 'd')
-                .replace(/\s+/g, '-')}`}
+              key={`${s.name}-${i}`}
+              href={s.href}
               className="style card"
             >
               <span className="style-arch style-arch-placeholder">
@@ -107,36 +118,36 @@ export function StyleExplorer() {
   );
 }
 
-export function ShopBySpace() {
+export function ShopBySpace({ data = SPACES_DEFAULT }: { data?: SpacesData }) {
   return (
     <section className="wrap section">
       <RevealSection>
         <div className="section-head split">
           <div>
-            <p className="kicker accent">Không gian</p>
-            <RevealHeading as="h2" className="h2">Khám phá không gian</RevealHeading>
+            <p className="kicker accent">{data.kicker}</p>
+            <RevealHeading as="h2" className="h2">{withEm(data.heading)}</RevealHeading>
           </div>
-          <Link href="/san-pham" className="link-more">Tất cả sản phẩm</Link>
+          {data.viewAll && <Link href={data.viewAll.href} className="link-more" {...(data.viewAll.newTab ? { target: '_blank', rel: 'noopener' } : {})}>{data.viewAll.label}</Link>}
         </div>
       </RevealSection>
-      <SpacesCarousel />
+      <SpacesCarousel items={data.items} />
     </section>
   );
 }
 
-export function Journal() {
-  const { main, side } = JOURNAL;
+export function Journal({ data = JOURNAL_DEFAULT }: { data?: JournalData }) {
+  const { main, side } = data;
   return (
     <section className="wrap section">
       <RevealSection>
         <div className="section-head split">
           <div>
-            <p className="kicker accent">Cảm hứng</p>
+            <p className="kicker accent">{data.kicker}</p>
             <RevealHeading as="h2" className="h2">
-              Không gian sống
+              {withEm(data.heading)}
             </RevealHeading>
           </div>
-          <Link href="/cam-hung" className="link-more">Tất cả bài viết</Link>
+          {data.viewAll && <Link href={data.viewAll.href} className="link-more" {...(data.viewAll.newTab ? { target: '_blank', rel: 'noopener' } : {})}>{data.viewAll.label}</Link>}
         </div>
       </RevealSection>
 
@@ -156,9 +167,9 @@ export function Journal() {
         </ImageReveal>
 
         <StaggerReveal className="journal-side" stagger={0.14} y={28}>
-          {side.map((j) => (
+          {side.map((j, i) => (
             <Link
-              key={j.title}
+              key={`${j.title}-${i}`}
               href={j.href}
               className="journal-item card"
             >
@@ -179,7 +190,7 @@ export function Journal() {
   );
 }
 
-export function BrandStory() {
+export function BrandStory({ data = BRAND_STORY_DEFAULT }: { data?: BrandStoryData }) {
   return (
     <section className="story">
       <div className="story-img-wrap story-img-placeholder">
@@ -195,39 +206,33 @@ export function BrandStory() {
 
       <div className="story-copy">
         <RevealSection delay={0.1}>
-          <p className="kicker gold">Về Linh&apos;s Furniture</p>
+          <p className="kicker gold">{data.kicker}</p>
           <RevealHeading as="h2" className="h2 light">
-            Giữ nét đẹp nhà Việt xưa, <i>vừa vặn</i> căn hộ hôm nay
+            {withEm(data.heading)}
           </RevealHeading>
-          <p className="story-text">
-            Từ năm 2016 ở Thảo Điền, Quận 2, Linh&apos;s theo đuổi một thẩm mỹ: gỗ trầm, đường chạm tiết
-            chế, tay nắm đồng ấm. Mỗi món đồ được làm để dùng lâu, và có thể làm lại theo đúng kích
-            thước nhà bạn.
-          </p>
+          {data.text && (
+            <p className="story-text">
+              {data.text}
+            </p>
+          )}
         </RevealSection>
 
         <DrawLine className="story-divider" />
 
         <StaggerReveal className="story-facts" stagger={0.15}>
-          <div>
-            <dt className="story-facts-dt">
-              <CountUp to={2016} duration={1.6} className="display-num" />
-            </dt>
-            <dd>Bắt đầu ở Thảo Điền</dd>
-          </div>
-          <div>
-            <dt className="story-facts-dt">Gỗ tự nhiên</dt>
-            <dd>Ghi rõ trên từng sản phẩm</dd>
-          </div>
-          <div>
-            <dt className="story-facts-dt">Theo yêu cầu</dt>
-            <dd>Đổi kích thước, màu gỗ</dd>
-          </div>
+          {data.facts.map((f, i) => (
+            <div key={`${f.value}-${i}`}>
+              <dt className="story-facts-dt">
+                {/^\d{1,6}$/.test(f.value) ? <CountUp to={Number(f.value)} duration={1.6} className="display-num" /> : f.value}
+              </dt>
+              <dd>{f.label}</dd>
+            </div>
+          ))}
         </StaggerReveal>
 
         <RevealSection delay={0.2}>
-          <Link href="/ve-chung-toi" className="btn btn-outline-light btn-square">
-            Câu chuyện của chúng tôi
+          <Link href={data.link.href} className="btn btn-outline-light btn-square" {...(data.link.newTab ? { target: '_blank', rel: 'noopener' } : {})}>
+            {data.link.label}
           </Link>
         </RevealSection>
       </div>

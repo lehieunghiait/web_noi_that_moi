@@ -2,12 +2,18 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { MEGA, NAV, SITE } from '@/data/site';
+import { HOURS, MEGA, NAV, SITE, type Hours, type MegaGroup, type MegaItem, type NavItem, type Site } from '@/data/site';
 import { useBooking } from './Booking';
 import Icon from './Icon';
 import OpenStatus from './OpenStatus';
 
-export default function Header() {
+const megaItem = (it: MegaItem, groupHref: string) => (typeof it === 'string' ? { label: it, href: groupHref } : { label: it.label, href: it.href || groupHref });
+/** Ảnh tuyệt đối (CDN/S3) không qua tối ưu ảnh của Next để khỏi cần cấu hình remotePatterns. */
+const isRemote = (src: string) => /^https?:\/\//.test(src);
+
+type Props = { nav?: NavItem[]; mega?: MegaGroup[]; site?: Site; hours?: Hours };
+
+export default function Header({ nav: NAV_ITEMS = NAV, mega: MEGA_GROUPS = MEGA, site: SITE_INFO = SITE, hours = HOURS }: Props) {
   const [mega, setMega] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const booking = useBooking();
@@ -23,11 +29,11 @@ export default function Header() {
     <>
       <div className="topbar">
         <div className="wrap topbar-in">
-          <OpenStatus />
-          <span className="desk-only truncate">{SITE.promo}</span>
+          <OpenStatus hours={hours} />
+          <span className="desk-only truncate">{SITE_INFO.promo}</span>
           <span className="topbar-right">
-            <Link href="/lien-he" className="desk-only icon-link"><Icon name="pin" size={15} />{SITE.addressShort}</Link>
-            <a href={`tel:${SITE.phone}`} className="icon-link strong"><Icon name="phone" size={14} />{SITE.phoneDisplay}</a>
+            <Link href="/lien-he" className="desk-only icon-link"><Icon name="pin" size={15} />{SITE_INFO.addressShort}</Link>
+            <a href={`tel:${SITE_INFO.phone}`} className="icon-link strong"><Icon name="phone" size={14} />{SITE_INFO.phoneDisplay}</a>
           </span>
         </div>
       </div>
@@ -42,7 +48,7 @@ export default function Header() {
             <button className="nav-link" aria-expanded={mega} onMouseEnter={() => setMega(true)} onClick={() => setMega(!mega)}>
               Sản phẩm <Icon name="down" size={12} stroke={2} />
             </button>
-            {NAV.map((n) => <Link key={n.label} href={n.href} className="nav-link">{n.label}</Link>)}
+            {NAV_ITEMS.map((n) => <Link key={n.label} href={n.href} className="nav-link">{n.label}</Link>)}
           </nav>
           <div className="header-actions">
             <Link href="/tim-kiem" className="icon-btn" aria-label="Tìm kiếm sản phẩm"><Icon name="search" /></Link>
@@ -53,11 +59,11 @@ export default function Header() {
         {mega && (
           <div className="mega wide-only">
             <div className="wrap mega-in">
-              {MEGA.map((c) => (
+              {MEGA_GROUPS.map((c) => (
                 <div key={c.title} className="mega-col">
-                  <Link href={c.href} className="mega-thumb card"><Image src={c.img} alt="" fill sizes="180px" /></Link>
+                  <Link href={c.href} className="mega-thumb card"><Image src={c.img} alt="" fill sizes="180px" unoptimized={isRemote(c.img)} /></Link>
                   <Link href={c.href} className="mega-title">{c.title}</Link>
-                  {c.items.map((it) => <Link key={it} href={c.href} className="mega-item">{it}</Link>)}
+                  {c.items.map((raw, i) => { const it = megaItem(raw, c.href); return <Link key={`${it.label}-${i}`} href={it.href} className="mega-item">{it.label}</Link>; })}
                 </div>
               ))}
               <Link href="/lien-he" className="mega-promo card">
@@ -88,14 +94,14 @@ export default function Header() {
             </form>
             <p className="drawer-label">Mua theo phòng</p>
             <div className="drawer-rooms">
-              {MEGA.map((c) => (
+              {MEGA_GROUPS.map((c) => (
                 <Link key={c.title} href={c.href} className="drawer-room card" onClick={() => setDrawer(false)}>
-                  <span className="drawer-room-img"><Image src={c.img} alt="" fill sizes="112px" /></span>{c.title}
+                  <span className="drawer-room-img"><Image src={c.img} alt="" fill sizes="112px" unoptimized={isRemote(c.img)} /></span>{c.title}
                 </Link>
               ))}
             </div>
             <div className="drawer-links">
-              {NAV.map((n) => (
+              {NAV_ITEMS.map((n) => (
                 <Link key={n.label} href={n.href} className="drawer-link" onClick={() => setDrawer(false)}>
                   <span>{n.label}</span><Icon name="right" size={16} stroke={1.8} />
                 </Link>
@@ -103,12 +109,12 @@ export default function Header() {
             </div>
             <div className="drawer-foot">
               <div className="drawer-card">
-                <OpenStatus />
-                <p className="small">{SITE.addressShort}</p>
+                <OpenStatus hours={hours} />
+                <p className="small">{SITE_INFO.addressShort}</p>
                 <div className="drawer-actions">
                   <button className="btn btn-primary btn-sm" onClick={() => { setDrawer(false); booking.open(); }}>Đặt lịch xem showroom</button>
-                  <a className="icon-btn bordered" href={SITE.maps} target="_blank" rel="noopener" aria-label="Chỉ đường"><Icon name="pin" size={18} /></a>
-                  <a className="icon-btn bordered" href={`tel:${SITE.phone}`} aria-label={`Gọi ${SITE.phoneDisplay}`}><Icon name="phone" size={18} /></a>
+                  <a className="icon-btn bordered" href={SITE_INFO.maps} target="_blank" rel="noopener" aria-label="Chỉ đường"><Icon name="pin" size={18} /></a>
+                  <a className="icon-btn bordered" href={`tel:${SITE_INFO.phone}`} aria-label={`Gọi ${SITE_INFO.phoneDisplay}`}><Icon name="phone" size={18} /></a>
                 </div>
               </div>
               <Link href="/en" hrefLang="en" className="drawer-en">English</Link>

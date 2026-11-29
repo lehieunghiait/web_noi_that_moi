@@ -1,10 +1,39 @@
 import type { Metadata } from 'next';
+import { draftMode } from 'next/headers';
 import FeaturedProducts from '@/components/FeaturedProducts';
 import { BrandStory, FeaturedCollections, Hero, Journal, ShopBySpace, StyleExplorer } from '@/components/HomeSections';
+import type { HomeSection } from '@/data/home';
+import { getHomeSections, getHomepage, mediaUrl } from '@/lib/cms';
 
-export const metadata: Metadata = {
-  alternates: { canonical: '/' },
-};
+// ISR 60 giây; khi bật draft mode (xem trước từ admin) Next tự render động mỗi request.
+export const revalidate = 60;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { isEnabled: draft } = await draftMode();
+  const seo = (await getHomepage({ draft }))?.seo as { title?: string | null; description?: string | null; image?: unknown } | undefined;
+  const image = mediaUrl(seo?.image, 'large');
+  return {
+    alternates: { canonical: '/' },
+    ...(seo?.title ? { title: { absolute: seo.title } } : {}),
+    ...(seo?.description ? { description: seo.description } : {}),
+    ...(seo?.title || seo?.description || image
+      ? { openGraph: { ...(seo?.title ? { title: seo.title } : {}), ...(seo?.description ? { description: seo.description } : {}), ...(image ? { images: [image] } : {}) } }
+      : {}),
+  };
+}
+
+function Section({ section }: { section: HomeSection }) {
+  switch (section.type) {
+    case 'hero': return <Hero data={section.data} />;
+    case 'featuredCollections': return <FeaturedCollections data={section.data} />;
+    case 'styles': return <StyleExplorer data={section.data} />;
+    case 'spaces': return <ShopBySpace data={section.data} />;
+    case 'featuredProducts': return <FeaturedProducts data={section.data} />;
+    case 'journal': return <Journal data={section.data} />;
+    case 'brandStory': return <BrandStory data={section.data} />;
+    default: return null;
+  }
+}
 
 const faqSchema = {
   '@context': 'https://schema.org',
@@ -38,17 +67,14 @@ const faqSchema = {
   ],
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  const { isEnabled: draft } = await draftMode();
+  // CMS trống / lỗi → HOME_SECTIONS_DEFAULT (đúng thứ tự & nội dung cũ).
+  const sections = await getHomeSections({ draft });
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
-      <Hero />
-      <FeaturedCollections />
-      <StyleExplorer />
-      <ShopBySpace />
-      <FeaturedProducts />
-      <Journal />
-      <BrandStory />
+      {sections.map((s, i) => <Section key={`${s.type}-${i}`} section={s} />)}
     </>
   );
 }

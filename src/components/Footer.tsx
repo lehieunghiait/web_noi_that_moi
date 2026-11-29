@@ -1,34 +1,44 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { HOURS_TEXT, SITE } from '@/data/site';
+import { FOOTER, HOURS_TEXT, SITE, type FooterData, type Site } from '@/data/site';
 import Icon from './Icon';
 
-const products = [['Phòng khách', '/phong-khach'], ['Phòng ăn', '/phong-an'], ['Phòng ngủ', '/phong-ngu'], ['Phòng làm việc', '/phong-lam-viec'], ['Tủ sơn màu', '/tu-son-mau'], ['Bàn thờ', '/ban-tho'], ['Mền gối nhung', '/men-goi-nhung']];
-const support = [['Về chúng tôi', '/ve-chung-toi'], ['Liên hệ', '/lien-he'], ['Chính sách mua hàng', '/chinh-sach/mua-hang'], ['Giao hàng & lắp đặt', '/chinh-sach/giao-hang'], ['Đổi trả & bảo hành', '/chinh-sach/doi-tra-bao-hanh'], ['Bảo mật dữ liệu', '/chinh-sach/bao-mat']];
+const SOCIAL_ICON: Record<string, string> = { facebook: 'fb', instagram: 'ig' };
+const SOCIAL_TEXT: Record<string, string> = { zalo: 'Z', tiktok: 'TT', youtube: 'YT', pinterest: 'P' };
 
-export default function Footer() {
+type Props = { site?: Site; hoursText?: string; footer?: FooterData };
+
+export default function Footer({ site = SITE, hoursText = HOURS_TEXT, footer = FOOTER }: Props) {
+  const year = new Date().getFullYear();
+  const legal = footer.copyright
+    ? footer.copyright.replace(/\{year\}/g, String(year))
+    : `${site.company} · MST ${site.taxId} · © 2016 – ${year} ${site.name}`;
   return (
     <footer className="footer">
       <div className="wrap footer-grid">
         <div>
           <Image src="/images/logo.png" alt="Linh's Furniture" width={177} height={30} />
-          <p className="footer-about">Nội thất gỗ phong cách Đông Dương, có sẵn và đặt làm theo yêu cầu. Thảo Điền, từ 2016.</p>
+          <p className="footer-about">{footer.about}</p>
           <div className="social">
-            <a href={SITE.facebook} aria-label="Facebook Linh's Furniture" className="icon-btn bordered"><Icon name="fb" size={18} /></a>
-            <a href={SITE.instagram} aria-label="Instagram linhfurniture67" className="icon-btn bordered"><Icon name="ig" size={18} /></a>
+            {footer.social.map((l) => (
+              <a key={`${l.platform}-${l.url}`} href={l.url} aria-label={l.label} className="icon-btn bordered">
+                {SOCIAL_ICON[l.platform] ? <Icon name={SOCIAL_ICON[l.platform]} size={18} /> : <span aria-hidden="true">{SOCIAL_TEXT[l.platform] ?? l.platform.slice(0, 2).toUpperCase()}</span>}
+              </a>
+            ))}
           </div>
         </div>
-        <nav aria-label="Danh mục sản phẩm"><p className="footer-h">Sản phẩm</p>{products.map(([t, h]) => <Link key={h} href={h}>{t}</Link>)}</nav>
-        <nav aria-label="Về Linh's và hỗ trợ"><p className="footer-h">Về Linh&apos;s &amp; hỗ trợ</p>{support.map(([t, h]) => <Link key={h} href={h}>{t}</Link>)}</nav>
+        {footer.columns.map((c) => (
+          <nav key={c.title} aria-label={c.ariaLabel ?? c.title}><p className="footer-h">{c.title}</p>{c.links.map((l) => <Link key={l.href} href={l.href}>{l.label}</Link>)}</nav>
+        ))}
         <div>
           <p className="footer-h">Showroom</p>
-          <address>{SITE.address}<br />{HOURS_TEXT}<br /><a href={`tel:${SITE.phone}`}><b>{SITE.phoneDisplay}</b></a> (gọi, Zalo)<br /><a href={`mailto:${SITE.email}`}>{SITE.email}</a></address>
-          <a href={SITE.maps} target="_blank" rel="noopener" className="link-more">Chỉ đường</a>
+          <address>{site.address}<br />{hoursText}<br /><a href={`tel:${site.phone}`}><b>{site.phoneDisplay}</b></a> (gọi, Zalo)<br /><a href={`mailto:${site.email}`}>{site.email}</a></address>
+          <a href={site.maps} target="_blank" rel="noopener" className="link-more">Chỉ đường</a>
         </div>
       </div>
       <div className="footer-legal">
         <div className="wrap footer-legal-in">
-          <span>{SITE.company} · MST {SITE.taxId} · © 2016 – {new Date().getFullYear()} {SITE.name}</span>
+          <span>{legal}</span>
           <span className="placeholder-box">Logo Đã thông báo Bộ Công Thương</span>
         </div>
       </div>

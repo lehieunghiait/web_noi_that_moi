@@ -2,13 +2,13 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
-import { SPACES } from '@/data/home';
+import { SPACES, type SpaceItem } from '@/data/home';
 import Icon from './Icon';
 
 const GAP = 20;
 const AUTO_SPEED = 0.4; // px/frame
 
-export default function SpacesCarousel() {
+export default function SpacesCarousel({ items = SPACES }: { items?: SpaceItem[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const tickerFnRef = useRef<((time: number, deltaTime: number, frame: number) => void) | null>(null);
   const pausedRef = useRef(false);
@@ -90,8 +90,8 @@ export default function SpacesCarousel() {
       </button>
 
       <div ref={trackRef} className="sc-track">
-        {SPACES.map((s) => (
-          <Link key={s.name} href={s.href} className="sc-card card">
+        {items.map((s, i) => (
+          <Link key={`${s.name}-${i}`} href={s.href} className="sc-card card">
             <span className="sc-img space-img-empty">
               <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="3" y="5" width="18" height="14" rx="2" />

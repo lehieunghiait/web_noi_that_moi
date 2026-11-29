@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { PRODUCTS, PRODUCT_TABS, type Status } from '@/data/home';
+import { FEATURED_PRODUCTS_DEFAULT, type FeaturedProductsData, type Status } from '@/data/home';
 import Icon from './Icon';
 import { RevealSection } from './AnimatedSection';
 
@@ -15,13 +15,13 @@ const tone: Record<Status, string> = {
   'Nhận đặt làm': 'tag-terra',
 };
 
-export default function FeaturedProducts() {
-  const [tab, setTab] = useState(PRODUCT_TABS[0].id);
+export default function FeaturedProducts({ data = FEATURED_PRODUCTS_DEFAULT }: { data?: FeaturedProductsData }) {
+  const TABS = data.tabs.length ? data.tabs : FEATURED_PRODUCTS_DEFAULT.tabs;
+  const [tab, setTab] = useState(TABS[0].id);
   const gridRef = useRef<HTMLDivElement>(null);
   const prevTabRef = useRef(tab);
 
-  const order = PRODUCT_TABS.find((t) => t.id === tab)!.order.split('');
-  const list = order.map((id) => PRODUCTS.find((p) => p.id === id)!);
+  const list = (TABS.find((t) => t.id === tab) ?? TABS[0]).items;
 
   // Animation lần đầu vào viewport
   useEffect(() => {
@@ -64,9 +64,9 @@ export default function FeaturedProducts() {
     <section className="wrap section">
       <RevealSection>
         <div className="section-head split">
-          <h2 className="h2">Sản phẩm nổi bật</h2>
+          <h2 className="h2">{data.heading}</h2>
           <div role="tablist" aria-label="Lọc sản phẩm" className="tabs">
-            {PRODUCT_TABS.map((t) => (
+            {TABS.map((t) => (
               <button
                 key={t.id}
                 role="tab"
@@ -82,8 +82,8 @@ export default function FeaturedProducts() {
       </RevealSection>
 
       <div ref={gridRef} className="pgrid" role="tabpanel">
-        {list.map((p) => (
-          <article key={p.id} className="pcell card">
+        {list.map((p, i) => (
+          <article key={`${p.id}-${i}`} className="pcell card">
             <div className="pcell-top">
               <span className={`tag ${tone[p.status]}`}>{p.status}</span>
               <button
@@ -111,13 +111,18 @@ export default function FeaturedProducts() {
             <p className="muted small">{p.code} · {p.material}</p>
             <div className="pcell-foot">
               <span>
-                <span className="muted xsmall">Giá từ </span><b>[GIÁ]</b>
+                <span className="muted xsmall">Giá từ </span><b>{p.price ?? '[GIÁ]'}</b>
               </span>
               <Link href={p.href} className="link-more small">Xem chi tiết</Link>
             </div>
           </article>
         ))}
       </div>
+      {data.viewAll && (
+        <p style={{ textAlign: 'center', marginTop: 32 }}>
+          <Link href={data.viewAll.href} className="link-more" {...(data.viewAll.newTab ? { target: '_blank', rel: 'noopener' } : {})}>{data.viewAll.label}</Link>
+        </p>
+      )}
     </section>
   );
 }

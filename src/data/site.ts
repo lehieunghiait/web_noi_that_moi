@@ -49,3 +49,45 @@ export const MEGA = [
 
 export const slug = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+
+// ---- Kiểu dữ liệu dùng chung (CMS → component). Dữ liệu tĩnh phía trên là giá trị mặc định/dự phòng. ----
+export type Site = typeof SITE;
+export type DayHours = { open: number; close: number } | null;
+export type Hours = Record<number, DayHours>;
+export type NavItem = { label: string; href: string };
+export type MegaItem = string | { label: string; href?: string };
+export type MegaGroup = { title: string; href: string; img: string; items: MegaItem[] };
+
+export type FooterLink = { label: string; href: string };
+export type FooterColumn = { title: string; ariaLabel?: string; links: FooterLink[] };
+export type SocialLink = { platform: string; url: string; label: string };
+export type FooterData = {
+  about: string;
+  columns: FooterColumn[];
+  /** null → dòng bản quyền mặc định ghép từ thông tin doanh nghiệp. Hỗ trợ {year}. */
+  copyright: string | null;
+  social: SocialLink[];
+};
+
+export const FOOTER_COLUMNS: FooterColumn[] = [
+  {
+    title: 'Sản phẩm',
+    ariaLabel: 'Danh mục sản phẩm',
+    links: [['Phòng khách', '/phong-khach'], ['Phòng ăn', '/phong-an'], ['Phòng ngủ', '/phong-ngu'], ['Phòng làm việc', '/phong-lam-viec'], ['Tủ sơn màu', '/tu-son-mau'], ['Bàn thờ', '/ban-tho'], ['Mền gối nhung', '/men-goi-nhung']].map(([label, href]) => ({ label, href })),
+  },
+  {
+    title: "Về Linh's & hỗ trợ",
+    ariaLabel: "Về Linh's và hỗ trợ",
+    links: [['Về chúng tôi', '/ve-chung-toi'], ['Liên hệ', '/lien-he'], ['Chính sách mua hàng', '/chinh-sach/mua-hang'], ['Giao hàng & lắp đặt', '/chinh-sach/giao-hang'], ['Đổi trả & bảo hành', '/chinh-sach/doi-tra-bao-hanh'], ['Bảo mật dữ liệu', '/chinh-sach/bao-mat']].map(([label, href]) => ({ label, href })),
+  },
+];
+
+export const FOOTER_ABOUT = 'Nội thất gỗ phong cách Đông Dương, có sẵn và đặt làm theo yêu cầu. Thảo Điền, từ 2016.';
+
+/** Mạng xã hội mặc định lấy từ thông tin doanh nghiệp (đã gộp CMS). */
+export const defaultSocial = (site: Site): SocialLink[] => [
+  { platform: 'facebook', url: site.facebook, label: "Facebook Linh's Furniture" },
+  { platform: 'instagram', url: site.instagram, label: 'Instagram linhfurniture67' },
+].filter((s) => s.url);
+
+export const FOOTER: FooterData = { about: FOOTER_ABOUT, columns: FOOTER_COLUMNS, copyright: null, social: defaultSocial(SITE) };
