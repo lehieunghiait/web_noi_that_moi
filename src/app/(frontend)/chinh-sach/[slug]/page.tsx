@@ -4,6 +4,11 @@ import CmsPage, { cmsPageMetadata } from '@/components/CmsPage';
 // Trang chính sách (collection "pages"): /chinh-sach/mua-hang → page slug "mua-hang" / "chinh-sach-mua-hang",
 // hoặc trang chính sách có policyType tương ứng (xem getPolicyDoc).
 export const revalidate = 60;
+// Mảng rỗng = không build sẵn lúc deploy, nhưng mỗi đường dẫn được render lần đầu rồi CACHE (ISR)
+// thay vì render lại + truy vấn DB ở MỌI lượt xem (thiếu hàm này Next coi route là dynamic).
+export function generateStaticParams() {
+  return [];
+}
 
 type Props = { params: Promise<{ slug: string }> };
 

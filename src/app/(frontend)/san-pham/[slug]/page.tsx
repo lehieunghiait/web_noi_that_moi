@@ -11,6 +11,11 @@ import { productJsonLd } from '@/lib/jsonld';
 
 // ISR 60 giây; draft mode (xem trước từ admin) render động mỗi request.
 export const revalidate = 60;
+// Mảng rỗng = không build sẵn lúc deploy, nhưng mỗi đường dẫn được render lần đầu rồi CACHE (ISR)
+// thay vì render lại + truy vấn DB ở MỌI lượt xem (thiếu hàm này Next coi route là dynamic).
+export function generateStaticParams() {
+  return [];
+}
 
 type Props = { params: Promise<{ slug: string }> };
 
