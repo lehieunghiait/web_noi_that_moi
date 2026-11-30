@@ -3,6 +3,8 @@ import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload';
 import { adminFieldOnly, adminOrAssigned, isAdmin, isAdminUser, isLoggedIn } from '../access';
 import { auditAfterChange, auditAfterDelete } from '../hooks/auditLog';
 import { staffFilter, validateVnPhone } from './Leads';
+import { orderEmails } from '../email/hooks';
+import { customerLanguageField } from '../email/fields';
 
 type Variant = { code?: string | null; price?: number | null; salePrice?: number | null };
 type Product = { name?: string | null; price?: number | null; salePrice?: number | null; variants?: Variant[] | null };
@@ -131,7 +133,7 @@ export const Orders: CollectionConfig = {
   },
   hooks: {
     beforeChange: [orderBeforeChange],
-    afterChange: [auditAfterChange],
+    afterChange: [auditAfterChange, orderEmails],
     afterDelete: [auditAfterDelete],
   },
   fields: [
@@ -300,6 +302,7 @@ export const Orders: CollectionConfig = {
       access: { create: adminFieldOnly, update: adminFieldOnly },
       admin: { position: 'sidebar' },
     },
+    customerLanguageField,
     { name: 'notes', type: 'textarea', label: { vi: 'Ghi chú', en: 'Notes' } },
   ],
 };

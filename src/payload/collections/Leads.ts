@@ -1,6 +1,8 @@
 import type { CollectionBeforeChangeHook, CollectionConfig, Where } from 'payload';
 import { adminFieldOnly, adminOrAssigned, isAdmin, isAdminUser, isLoggedIn } from '../access';
 import { auditAfterChange, auditAfterDelete } from '../hooks/auditLog';
+import { leadEmails } from '../email/hooks';
+import { customerLanguageField } from '../email/fields';
 
 // Số điện thoại Việt Nam: 10 số, bắt đầu bằng 0.
 export const VN_PHONE = /^0\d{9}$/;
@@ -91,7 +93,7 @@ export const Leads: CollectionConfig = {
   },
   hooks: {
     beforeChange: [leadBeforeChange],
-    afterChange: [auditAfterChange],
+    afterChange: [auditAfterChange, leadEmails],
     afterDelete: [auditAfterDelete],
   },
   fields: [
@@ -179,6 +181,7 @@ export const Leads: CollectionConfig = {
       access: { create: adminFieldOnly, update: adminFieldOnly },
       admin: { position: 'sidebar' },
     },
+    customerLanguageField,
     {
       name: 'notes',
       type: 'array',

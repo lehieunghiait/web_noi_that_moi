@@ -67,10 +67,13 @@ src/payload/access/              Phân quyền Admin / Sale
 src/payload/hooks/auditLog.ts    Ghi nhật ký mọi thay đổi
 src/payload/seed/                Script nạp dữ liệu mẫu
 src/payload/import/              Import sản phẩm từ Excel (file mẫu, đọc file, tạo/cập nhật)
+src/payload/email/               Gửi email: sự kiện, hook, hàng đợi (Jobs), Resend, webhook
+src/emails/                      Template React Email
 src/app/(frontend)/              Website (giao diện cũ, giữ nguyên)
 src/app/(payload)/               Admin + REST/GraphQL API của Payload (/admin, /api/...)
 src/app/(frontend)/api/booking   Form đặt lịch → tạo Lead + Lịch hẹn trong CMS
 src/app/(frontend)/api/preview   Xem trước bản nháp từ admin (draft mode)
+src/app/(frontend)/api/webhooks/resend  Webhook Resend → cập nhật trạng thái email
 ```
 
 ### Import sản phẩm từ Excel
@@ -79,6 +82,35 @@ src/app/(frontend)/api/preview   Xem trước bản nháp từ admin (draft mode
 - Mỗi lần tải file lên là một **đợt import**: file .xlsx gốc được lưu lại (`media/imports/`, hoặc S3 prefix `imports/` khi bật S3) cùng kết quả: số dòng tạo mới / cập nhật / bỏ qua / lỗi và lỗi theo từng dòng.
 - Khớp sản phẩm theo **Mã sản phẩm**; chế độ: tạo mới + cập nhật, chỉ tạo mới, chỉ cập nhật. Khi cập nhật, ô trống = giữ nguyên. Có tuỳ chọn *Chỉ kiểm tra* (không ghi dữ liệu) và *Lưu bản nháp*.
 - Danh mục, bộ sưu tập, ảnh (tên file trong Thư viện media) phải có sẵn; tối đa 2000 dòng mỗi đợt.
+
+### Email (Resend + React Email)
+
+- **Gửi tự động** (hook `afterChange`, chạy nền qua Payload Jobs – không làm chậm thao tác lưu, lỗi tự thử lại tối đa 3 lần):
+  - Đơn hàng mới → báo Admin/Sale + xác nhận cho khách (kèm bảng sản phẩm, thông tin chuyển khoản)
+  - Đổi trạng thái đơn (mặc định: Đang giao / Hoàn thành / Đã huỷ) và xác nhận thanh toán → báo khách
+  - Lead mới từ form website → báo nội bộ + cảm ơn khách (nếu khách nhập email)
+  - Lịch hẹn mới → báo nội bộ + khách; xác nhận / huỷ lịch hẹn → báo khách
+  - Đổi người phụ trách (lead / lịch hẹn / đơn) → báo Sale được giao
+- **Admin → Email → Cấu hình email**: tên/email người gửi, Reply-To, danh sách email nội bộ (lọc theo loại), gửi thêm cho mọi Admin / Sale phụ trách, bật/tắt từng sự kiện, sửa tiêu đề + lời mở đầu (VI/EN, có biến `{orderNumber}`, `{name}`…), nút **Gửi email thử**, link xem mẫu giao diện.
+- **Admin → Email → Lịch sử email**: mỗi email 1 dòng – gửi cho ai, sự kiện, bản ghi liên quan, trạng thái (Đã gửi → Đã đến → Đã mở → Đã bấm link, hoặc Bounce / Báo spam / Lỗi), số lần mở, diễn biến từng webhook và **xem lại nội dung** email.
+- Ngôn ngữ email cho khách: field *Ngôn ngữ email cho khách* (vi/en) trên Lead / Lịch hẹn / Đơn; form website gửi `locale: "en"` để chọn tiếng Anh. Email nội bộ luôn tiếng Việt.
+- Template ở `src/emails/*.tsx` (React Email). Xem mẫu với dữ liệu demo: `/api/email-logs/preview?template=OrderConfirmation` (đăng nhập admin).
+
+**Dev local không cần key**: để trống `RESEND_API_KEY` → chế độ *mock*: không gửi thật, email vẫn vào Lịch sử email (xem được nội dung), console in `[email:mock] ...`. Seed không gửi email.
+
+Thử webhook ở local (khi chưa đặt `RESEND_WEBHOOK_SECRET`, chỉ dev mới nhận request không chữ ký):
+
+```bash
+curl -X POST http://localhost:3000/api/webhooks/resend -H 'svix-id: test-1' \
+  -d '{"type":"email.opened","data":{"email_id":"<Mã email trong Lịch sử email>"}}'
+```
+
+**Gửi thật**:
+1. Tạo API key trên Resend → `RESEND_API_KEY`. Xác minh domain (vd. `linhfurniture.vn`) → `EMAIL_FROM="Linh's Furniture <no-reply@linhfurniture.vn>"` (chưa có domain thì `onboarding@resend.dev` chỉ gửi được tới email chủ tài khoản Resend).
+2. Bật *Open tracking* / *Click tracking* cho domain trên Resend (để có trạng thái Đã mở / Đã bấm link).
+3. Resend → Webhooks → thêm endpoint `https://<domain>/api/webhooks/resend`, chọn các sự kiện `email.*` → copy *Signing secret* vào `RESEND_WEBHOOK_SECRET` (chữ ký được kiểm tra bằng svix; production thiếu secret sẽ từ chối webhook).
+4. Vercel: `vercel.json` có cron mỗi phút gọi `/api/payload-jobs/run` để gửi lại email lỗi – đặt `CRON_SECRET`. Máy chủ chạy liên tục (dev, Docker) thì Payload tự chạy hàng đợi mỗi phút (`JOBS_AUTORUN=false` để tắt).
+5. Khi có `RESEND_API_KEY`, email hệ thống của Payload (quên mật khẩu admin) cũng gửi qua Resend.
 
 ### Phân quyền
 

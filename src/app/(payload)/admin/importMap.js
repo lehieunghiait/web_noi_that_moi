@@ -25,6 +25,9 @@ import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ProductImportBar as ProductImportBar_d4b7fa36d3e377601789d08cacbdbb97 } from '../../../payload/components/ProductImportHelp'
 import { ProductImportHelp as ProductImportHelp_d4b7fa36d3e377601789d08cacbdbb97 } from '../../../payload/components/ProductImportHelp'
+import { EmailPreview as EmailPreview_99fc2e68671d2f4f6830489e491c5016 } from '../../../payload/components/EmailPreview'
+import { EmailStatusCell as EmailStatusCell_505c807d4f25119cf8c968165500bf8d } from '../../../payload/components/EmailStatusCell'
+import { EmailSettingsStatus as EmailSettingsStatus_61a570e50d4e33a98f34a075eabe0e77 } from '../../../payload/components/EmailSettingsStatus'
 import { Dashboard as Dashboard_85b72bc5c0d30238d51de444df4399a6 } from '../../../payload/components/Dashboard'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
@@ -58,6 +61,9 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/payload/components/ProductImportHelp#ProductImportBar": ProductImportBar_d4b7fa36d3e377601789d08cacbdbb97,
   "/payload/components/ProductImportHelp#ProductImportHelp": ProductImportHelp_d4b7fa36d3e377601789d08cacbdbb97,
+  "/payload/components/EmailPreview#EmailPreview": EmailPreview_99fc2e68671d2f4f6830489e491c5016,
+  "/payload/components/EmailStatusCell#EmailStatusCell": EmailStatusCell_505c807d4f25119cf8c968165500bf8d,
+  "/payload/components/EmailSettingsStatus#EmailSettingsStatus": EmailSettingsStatus_61a570e50d4e33a98f34a075eabe0e77,
   "/payload/components/Dashboard#Dashboard": Dashboard_85b72bc5c0d30238d51de444df4399a6,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
