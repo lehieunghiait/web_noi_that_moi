@@ -29,6 +29,10 @@ export async function POST(req: Request) {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(String(data.date || '')) ? String(data.date) : '';
   const timeMatch = /^(\d{1,2}):(\d{2})$/.exec(str(data.time, 10));
   const time = timeMatch ? `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}` : '';
+  const validEmail = email && /^\S+@\S+\.\S+$/.test(email) ? email : '';
+  const language = data.locale === 'en' ? 'en' : 'vi';
+  // Đặt lịch showroom có ngày → tạo thêm lịch hẹn; email thông báo gửi theo lịch hẹn (không gửi trùng cho lead).
+  const willBook = type === 'showroom-booking' && Boolean(date);
 
   try {
     const payload = await getPayload({ config });
@@ -36,13 +40,15 @@ export async function POST(req: Request) {
     const lead = await payload.create({
       collection: 'leads',
       overrideAccess: true,
+      context: willBook ? { suppressLeadEmails: true } : undefined,
       data: {
         type,
+        language,
         source: 'website',
         status: 'new',
         name,
         phone,
-        ...(email && /^\S+@\S+\.\S+$/.test(email) ? { email } : {}),
+        ...(validEmail ? { email: validEmail } : {}),
         ...(message ? { message } : {}),
         ...(product ? { productText: product } : {}),
         ...(date ? { preferredDate: new Date(`${date}T00:00:00+07:00`).toISOString() } : {}),
@@ -50,7 +56,7 @@ export async function POST(req: Request) {
       },
     });
 
-    if (type === 'showroom-booking' && date) {
+    if (willBook) {
       const scheduledAt = new Date(`${date}T${time || '09:00'}:00+07:00`);
       if (!Number.isNaN(scheduledAt.getTime())) {
         await payload.create({
@@ -60,6 +66,8 @@ export async function POST(req: Request) {
             lead: lead.id,
             customerName: name,
             phone,
+            language,
+            ...(validEmail ? { email: validEmail } : {}),
             scheduledAt: scheduledAt.toISOString(),
             ...(product ? { productText: product } : {}),
             status: 'scheduled',

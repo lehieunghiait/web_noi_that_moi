@@ -1,0 +1,59 @@
+'use client';
+import { useAuth } from '@payloadcms/ui';
+import React, { useState } from 'react';
+
+// Ô nhập email + nút "Gửi email thử" (dùng cấu hình người gửi đã lưu).
+export function EmailTestButton() {
+  const { user } = useAuth();
+  const [to, setTo] = useState<string>((user?.email as string) || '');
+  const [state, setState] = useState<{ busy: boolean; msg?: string; ok?: boolean }>({ busy: false });
+
+  const send = async () => {
+    setState({ busy: true });
+    try {
+      const res = await fetch('/api/globals/email-settings/test', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.message || `Lỗi ${res.status}`);
+      setState({
+        busy: false,
+        ok: true,
+        msg: json.mock
+          ? 'Đã tạo email thử (chế độ mock – không gửi thật). Xem nội dung ở Lịch sử email.'
+          : 'Đã đưa email thử vào hàng đợi. Kiểm tra hộp thư và trang Lịch sử email.',
+      });
+    } catch (err) {
+      setState({ busy: false, ok: false, msg: (err as Error).message });
+    }
+  };
+
+  return (
+    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 10 }}>
+      <input
+        type="email"
+        value={to}
+        onChange={(e) => setTo(e.target.value)}
+        placeholder="email@vidu.com"
+        style={{ padding: '6px 10px', borderRadius: 4, border: '1px solid var(--theme-elevation-300, #d1d5db)', minWidth: 240, background: 'var(--theme-input-bg, #fff)', color: 'inherit' }}
+      />
+      <button
+        type="button"
+        onClick={send}
+        disabled={state.busy || !to}
+        style={{ padding: '6px 14px', borderRadius: 4, border: 'none', fontWeight: 600, cursor: 'pointer', background: 'var(--theme-text, #111)', color: 'var(--theme-bg, #fff)' }}
+      >
+        {state.busy ? 'Đang gửi…' : 'Gửi email thử'}
+      </button>
+      <a href="/admin/collections/email-logs" style={{ fontSize: 13, textDecoration: 'underline' }}>
+        Xem lịch sử email
+      </a>
+      {state.msg ? <div style={{ width: '100%', fontSize: 13, color: state.ok ? '#166534' : '#b91c1c' }}>{state.msg}</div> : null}
+    </div>
+  );
+}
+
+export default EmailTestButton;

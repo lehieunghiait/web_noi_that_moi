@@ -17,11 +17,14 @@
   "dependencies": {
     "@gsap/react": "^2.1.2",
     "@payloadcms/db-postgres": "3.94.2",
+    "@payloadcms/email-resend": "3.94.2",
     "@payloadcms/next": "3.94.2",
     "@payloadcms/richtext-lexical": "3.94.2",
     "@payloadcms/storage-s3": "3.94.2",
     "@payloadcms/translations": "3.94.2",
     "@payloadcms/ui": "3.94.2",
+    "@react-email/components": "^1.0.12",
+    "@react-email/render": "^2.3.1",
     "cross-env": "^10.1.0",
     "exceljs": "^4.4.0",
     "graphql": "^16.15.0",
@@ -31,7 +34,9 @@
     "payload": "3.94.2",
     "react": "19.2.9",
     "react-dom": "19.2.9",
-    "sharp": "^0.35.6"
+    "resend": "^6.41.0",
+    "sharp": "^0.35.6",
+    "svix": "^2.11.1"
   },
   "devDependencies": {
     "@netlify/plugin-nextjs": "^5.16.9",

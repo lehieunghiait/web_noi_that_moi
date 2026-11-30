@@ -2,6 +2,8 @@ import type { CollectionAfterChangeHook, CollectionBeforeChangeHook, CollectionC
 import { adminFieldOnly, adminOrAssigned, isAdmin, isAdminUser, isLoggedIn } from '../access';
 import { auditAfterChange, auditAfterDelete } from '../hooks/auditLog';
 import { normalizePhone, staffFilter, validateVnPhone } from './Leads';
+import { appointmentEmails } from '../email/hooks';
+import { customerLanguageField } from '../email/fields';
 
 const relId = (v: unknown) => (v && typeof v === 'object' && 'id' in v ? (v as { id: number | string }).id : (v as number | string | null | undefined));
 
@@ -51,7 +53,7 @@ export const Appointments: CollectionConfig = {
   },
   hooks: {
     beforeChange: [appointmentBeforeChange],
-    afterChange: [syncLeadVisited, auditAfterChange],
+    afterChange: [syncLeadVisited, auditAfterChange, appointmentEmails],
     afterDelete: [auditAfterDelete],
   },
   fields: [
@@ -66,6 +68,12 @@ export const Appointments: CollectionConfig = {
           required: true,
           label: { vi: 'Số điện thoại', en: 'Phone' },
           validate: (value: unknown) => validateVnPhone(value),
+        },
+        {
+          name: 'email',
+          type: 'email',
+          label: { vi: 'Email', en: 'Email' },
+          admin: { description: { vi: 'Trống = lấy email của lead', en: 'Empty = use lead email' } },
         },
       ],
     },
@@ -107,6 +115,7 @@ export const Appointments: CollectionConfig = {
       access: { create: adminFieldOnly, update: adminFieldOnly },
       admin: { position: 'sidebar' },
     },
+    customerLanguageField,
     { name: 'note', type: 'textarea', label: { vi: 'Ghi chú', en: 'Note' } },
   ],
 };
