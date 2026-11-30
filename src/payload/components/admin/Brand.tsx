@@ -11,11 +11,15 @@ export function BrandLogo() {
   );
 }
 
-// Icon nhỏ ở breadcrumb (admin.components.graphics.Icon): chữ L trong ô bo góc nâu gỗ.
+// Icon ở đầu breadcrumb (admin.components.graphics.Icon): ngôi nhà nét mảnh màu nâu gỗ.
 export function BrandIcon() {
   return (
-    <span className="lf-brand-icon" aria-label="Linh's Furniture">
-      L
+    <span className="lf-brand-icon" role="img" aria-label="Trang tổng quan">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 10.2 12 3l9 7.2" />
+        <path d="M5.5 8.6V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V8.6" />
+        <path d="M10 21v-5.5a2 2 0 0 1 4 0V21" />
+      </svg>
     </span>
   );
 }
