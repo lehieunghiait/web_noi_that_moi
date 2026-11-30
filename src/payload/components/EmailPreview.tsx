@@ -20,7 +20,7 @@ export function EmailPreview() {
         title="Nội dung email"
         srcDoc={html}
         sandbox=""
-        style={{ width: '100%', height: 640, border: '1px solid var(--theme-elevation-150, #e5e7eb)', borderRadius: 6, background: '#fff' }}
+        style={{ width: '100%', height: 640, border: '1px solid var(--lf-line, #e5e7eb)', borderRadius: 'var(--lf-radius, 6px)', background: '#fff' }}
       />
     </div>
   );

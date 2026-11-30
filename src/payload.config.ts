@@ -53,7 +53,21 @@ export default buildConfig({
     user: Users.slug,
     meta: { titleSuffix: " – Linh's Furniture Admin" },
     importMap: { baseDir: path.resolve(dirname) },
+    // Giao diện "Premium Furniture": chỉ khoá theme sáng (bảng màu kem/nâu gỗ thiết kế cho nền sáng).
+    theme: 'light',
+    avatar: { Component: '/payload/components/admin/Avatar#Avatar' },
     components: {
+      graphics: {
+        Logo: '/payload/components/admin/Brand#BrandLogo',
+        Icon: '/payload/components/admin/Brand#BrandIcon',
+      },
+      beforeNav: ['/payload/components/admin/Brand#NavBrand'],
+      beforeNavLinks: ['/payload/components/admin/NavDashboardLink#NavDashboardLink'],
+      actions: [
+        '/payload/components/admin/HeaderSearch#HeaderSearch',
+        '/payload/components/admin/HeaderNotifications#HeaderNotifications',
+        '/payload/components/admin/AccountMenu#AccountMenu',
+      ],
       beforeDashboard: ['/payload/components/Dashboard#Dashboard'],
     },
   },
