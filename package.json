@@ -12,7 +12,11 @@
     "generate:importmap": "npm run payload generate:importmap",
     "db:up": "docker compose up -d db",
     "db:down": "docker compose down",
-    "seed": "npm run payload run src/payload/seed/index.ts"
+    "seed": "npm run payload run src/payload/seed/index.ts",
+    "migrate": "npm run payload migrate",
+    "migrate:status": "npm run payload migrate:status",
+    "migrate:create": "npm run payload migrate:create",
+    "ci": "npm run migrate && npm run build"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

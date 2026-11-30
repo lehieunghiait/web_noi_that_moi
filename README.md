@@ -85,9 +85,16 @@ src/app/(frontend)/api/preview   Xem trước bản nháp từ admin (draft mode
 - **Admin**: toàn quyền, cấu hình web, giá, phân công lead/đơn cho Sale.
 - **Sale**: chỉ xem/cập nhật lead, lịch hẹn, đơn hàng được giao cho mình; không sửa giá, không sửa nội dung/cấu hình web, không xoá.
 
-### Production (làm sau)
+### Database production (Neon Postgres) và migration
 
-Vercel + Neon Postgres + Cloudflare R2: đặt `DATABASE_URL` (Neon), `PAYLOAD_DB_PUSH=false`, chạy `npm run payload migrate:create` / `migrate`, và điền các biến `S3_*` (R2) để ảnh tự lưu lên R2.
+Production dùng Neon Postgres (region `ap-southeast-1`, chuỗi **pooled**). Schema được quản lý bằng migration trong `src/migrations/`, không dùng `push`.
+
+- `.env` (không commit): `DATABASE_URL=<chuỗi pooled của Neon>`, `PAYLOAD_DB_PUSH=false`.
+- Chạy migration: `npm run migrate`; xem trạng thái: `npm run migrate:status`.
+- Sau khi sửa schema trong `src/payload/**`: `npm run migrate:create <ten-thay-doi>` (chạy với DB đã ở migration mới nhất), commit file sinh ra trong `src/migrations/`, rồi `npm run migrate` trên production.
+- DB dev đang dùng `push` thì không cần migrate. Nếu muốn chạy migration lên một DB dev đã được push trước đó, Payload sẽ hỏi xác nhận; nên dùng DB trống.
+- Vercel: đặt `DATABASE_URL`, `PAYLOAD_SECRET`, `PAYLOAD_PREVIEW_SECRET`, `NEXT_PUBLIC_SERVER_URL`, `PAYLOAD_DB_PUSH=false` trong Environment Variables, và Build Command = `npm run ci` (chạy migration rồi mới build).
+- Ảnh: điền các biến `S3_*` (Cloudflare R2) để ảnh tự lưu lên R2.
 
 ## Cấu trúc thư mục
 
