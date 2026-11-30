@@ -554,25 +554,52 @@ a {
   align-items: center;
 }
 
-.step-nav__home > span {
+.step-nav {
   display: flex;
+  align-items: center;
+  gap: 10px;
+
+  > span:not(.step-nav__last) {
+    color: var(--lf-line-2);
+    font-weight: 400;
+  }
 }
 
+.step-nav__home,
+.step-nav__home > span {
+  display: flex;
+  align-items: center;
+}
+
+.step-nav__home {
+  width: auto !important;
+  height: auto !important;
+  flex: 0 0 auto;
+}
+
+/* Icon "Trang tổng quan" đầu breadcrumb: ngôi nhà nâu gỗ trong ô beige */
 .step-nav .lf-brand-icon,
 .lf-brand-icon {
-  color: #fff;
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: var(--lf-wood);
-  color: #fff;
-  font-family: var(--lf-display);
-  font-style: italic;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--lf-wood-50);
+  box-shadow: inset 0 0 0 1px var(--lf-wood-100);
+  color: var(--lf-wood);
+  transition:
+    background var(--lf-dur) var(--lf-ease),
+    box-shadow var(--lf-dur) var(--lf-ease);
+
+  svg {
+    display: block;
+  }
+}
+
+.step-nav__home:hover .lf-brand-icon {
+  background: var(--lf-wood-100);
+  box-shadow: inset 0 0 0 1px var(--lf-wood-200);
 }
 
 /* Chọn ngôn ngữ (VI/EN) – dạng pill */
@@ -696,22 +723,29 @@ a {
   }
 }
 
+/* Badge số thông báo: nhỏ, nằm góc trên-phải, không che chuông; tối đa "99+" */
 .lf-badge {
   position: absolute;
-  top: -3px;
-  right: -3px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  /* neo từ mép trái tại góc trên-phải của chuông → số dài (99+) giãn sang phải, không đè lên chuông */
+  top: 2px;
+  left: 23px;
+  right: auto;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
   border-radius: var(--lf-radius-pill);
   background: var(--lf-wood);
   color: #fff;
-  font-size: 10.5px;
+  font-size: 9.5px;
   font-weight: 600;
-  line-height: 18px;
+  line-height: 16px;
+  letter-spacing: -0.01em;
   text-align: center;
-  border: 2px solid var(--lf-bg);
-  box-sizing: content-box;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--lf-bg);
+  box-sizing: border-box;
+  pointer-events: none;
 }
 
 .lf-notify,
@@ -2778,4 +2812,149 @@ a {
   border-radius: var(--lf-radius-sm) !important;
   border-color: var(--lf-line-2) !important;
   background: var(--lf-surface) !important;
+}
+
+/* ---------------------------------------------------------------------
+   16. Ảnh: thumbnail, upload field, gallery, thư viện media
+   - Ảnh hiển thị trọn (contain) trên nền beige → không méo, không bị cắt
+     ở khung xem trước; thumbnail nhỏ trong bảng dùng cover cho gọn.
+   - Khi file không tải được, Payload hiện icon file: làm icon nhỏ, nhạt,
+     căn giữa thay vì phóng to kín khung.
+   --------------------------------------------------------------------- */
+.thumbnail:not(.thumbnail--size-none) {
+  background: var(--lf-sand);
+  border-radius: var(--lf-radius-sm);
+
+  img {
+    object-fit: contain;
+    background: var(--lf-surface-2);
+  }
+
+  > svg {
+    width: 44% !important;
+    height: 44% !important;
+    margin: 28%;
+    opacity: 0.55;
+    object-fit: contain;
+  }
+}
+
+.table .thumbnail img,
+.cell-featuredImage .thumbnail img {
+  object-fit: cover;
+}
+
+/* Upload 1 ảnh (ảnh đại diện) */
+.upload-field-card {
+  border-radius: var(--lf-radius) !important;
+}
+
+.upload-relationship-details {
+  align-items: center;
+  padding: 10px 12px 10px 10px !important;
+  border: 1px solid var(--lf-line) !important;
+  border-radius: var(--lf-radius) !important;
+  background: var(--lf-surface) !important;
+  box-shadow: var(--lf-shadow-xs);
+}
+
+.upload-relationship-details__imageAndDetails {
+  align-items: center;
+  gap: 14px;
+}
+
+.upload-relationship-details__thumbnail.thumbnail {
+  width: 96px !important;
+  height: 96px !important;
+  max-height: 96px !important;
+  min-height: 0 !important;
+  flex: 0 0 96px;
+  border-radius: var(--lf-radius-sm);
+  box-shadow: inset 0 0 0 1px var(--lf-line);
+}
+
+.upload-relationship-details__filename {
+  margin: 0 0 4px;
+  font-weight: 500;
+
+  a {
+    color: var(--lf-ink);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--lf-wood);
+    }
+  }
+}
+
+.upload-relationship-details__meta {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--lf-muted);
+}
+
+/* Gallery (nhiều ảnh): ô ảnh 64px, hàng thoáng hơn */
+.upload--has-many__draggable-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.upload--has-many .upload-relationship-details__thumbnail.thumbnail {
+  width: 64px !important;
+  height: 64px !important;
+  max-height: 64px !important;
+  flex: 0 0 64px;
+}
+
+.upload--has-many__dragItem .upload-field-card {
+  align-items: center;
+  gap: 6px;
+}
+
+.upload--has-many__drag {
+  color: var(--lf-taupe);
+}
+
+/* Trang chi tiết media & khung xem trước khi upload */
+.file-details__thumbnail.thumbnail,
+.file-details .thumbnail {
+  width: 220px !important;
+  max-height: 220px !important;
+  height: 220px !important;
+  border-radius: 0;
+}
+
+.file-details {
+  align-items: stretch;
+}
+
+.file-details__main-detail {
+  padding: 18px 20px !important;
+}
+
+/* Thẻ ảnh trong popup chọn ảnh / dạng lưới */
+.thumbnail-card {
+  .thumbnail {
+    border-radius: 0;
+  }
+
+  &__label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--lf-ink-2);
+  }
+}
+
+/* Bảng media: thumbnail lớn hơn cho dễ nhận ảnh */
+.collection-list--media .table .thumbnail,
+.collection-list--media .file .thumbnail {
+  width: 64px;
+  height: 64px;
+  max-width: 64px;
+}
+
+/* chừa chỗ cho badge "99+" giãn sang phải */
+.lf-notify {
+  margin-right: 8px;
 }

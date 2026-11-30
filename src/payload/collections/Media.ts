@@ -3,6 +3,7 @@ import { fileURLToPath } from 'url';
 import type { CollectionConfig } from 'payload';
 import { anyone, isAdmin, isLoggedIn } from '../access';
 import { auditAfterChange, auditAfterDelete } from '../hooks/auditLog';
+import { relativeFileUrlsForOtherHosts } from '../hooks/mediaUrls';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -48,5 +49,6 @@ export const Media: CollectionConfig = {
   hooks: {
     afterChange: [auditAfterChange],
     afterDelete: [auditAfterDelete],
+    afterRead: [relativeFileUrlsForOtherHosts],
   },
 };
