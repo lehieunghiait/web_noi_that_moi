@@ -1,5 +1,6 @@
 import * as migration_20261130_021007_initial from './20261130_021007_initial';
 import * as migration_20261130_022131_email from './20261130_022131_email';
+import * as migration_20261130_065812_s3_storage from './20261130_065812_s3_storage';
 
 export const migrations = [
   {
@@ -10,6 +11,11 @@ export const migrations = [
   {
     up: migration_20261130_022131_email.up,
     down: migration_20261130_022131_email.down,
-    name: '20261130_022131_email'
+    name: '20261130_022131_email',
+  },
+  {
+    up: migration_20261130_065812_s3_storage.up,
+    down: migration_20261130_065812_s3_storage.down,
+    name: '20261130_065812_s3_storage'
   },
 ];
