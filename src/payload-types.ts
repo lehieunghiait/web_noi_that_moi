@@ -77,9 +77,11 @@ export interface Config {
     leads: Lead;
     appointments: Appointment;
     orders: Order;
+    'email-logs': EmailLog;
     users: User;
     'audit-logs': AuditLog;
     'payload-kv': PayloadKv;
+    'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -96,9 +98,11 @@ export interface Config {
     leads: LeadsSelect<false> | LeadsSelect<true>;
     appointments: AppointmentsSelect<false> | AppointmentsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    'email-logs': EmailLogsSelect<false> | EmailLogsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
+    'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -112,12 +116,14 @@ export interface Config {
     homepage: Homepage;
     navigation: Navigation;
     footer: Footer;
+    'email-settings': EmailSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     homepage: HomepageSelect<false> | HomepageSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
+    'email-settings': EmailSettingsSelect<false> | EmailSettingsSelect<true>;
   };
   locale: 'vi' | 'en';
   widgets: {
@@ -125,7 +131,13 @@ export interface Config {
   };
   user: User;
   jobs: {
-    tasks: unknown;
+    tasks: {
+      sendEmail: TaskSendEmail;
+      inline: {
+        input: unknown;
+        output: unknown;
+      };
+    };
     workflows: unknown;
   };
 }
@@ -827,6 +839,7 @@ export interface Lead {
   source?: ('website' | 'zalo' | 'facebook' | 'phone' | 'walk-in' | 'other') | null;
   status: 'new' | 'contacted' | 'booked' | 'visited' | 'converted' | 'dropped';
   assignedTo?: (number | null) | User;
+  language?: ('vi' | 'en') | null;
   /**
    * Sales staff can only add new notes.
    */
@@ -859,11 +872,16 @@ export interface Appointment {
   lead?: (number | null) | Lead;
   customerName: string;
   phone: string;
+  /**
+   * Empty = use lead email
+   */
+  email?: string | null;
   scheduledAt: string;
   product?: (number | null) | Product;
   productText?: string | null;
   status: 'scheduled' | 'confirmed' | 'visited' | 'no-show' | 'cancelled';
   assignedTo?: (number | null) | User;
+  language?: ('vi' | 'en') | null;
   note?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -910,7 +928,100 @@ export interface Order {
   paymentConfirmedAt?: string | null;
   status: 'new' | 'processing' | 'delivering' | 'completed' | 'cancelled';
   assignedTo?: (number | null) | User;
+  language?: ('vi' | 'en') | null;
   notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Who received which email and whether it was delivered / opened / bounced (updated from Resend webhooks).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "email-logs".
+ */
+export interface EmailLog {
+  id: number;
+  to: string;
+  event:
+    | 'order.created.staff'
+    | 'order.created.customer'
+    | 'order.status.customer'
+    | 'order.payment.customer'
+    | 'lead.created.staff'
+    | 'lead.created.customer'
+    | 'appointment.created.staff'
+    | 'appointment.created.customer'
+    | 'appointment.status.customer'
+    | 'assigned.staff'
+    | 'test';
+  subject: string;
+  related?:
+    | ({
+        relationTo: 'orders';
+        value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'leads';
+        value: number | Lead;
+      } | null)
+    | ({
+        relationTo: 'appointments';
+        value: number | Appointment;
+      } | null);
+  status:
+    | 'queued'
+    | 'sent'
+    | 'delivery_delayed'
+    | 'delivered'
+    | 'opened'
+    | 'clicked'
+    | 'bounced'
+    | 'complained'
+    | 'failed'
+    | 'skipped';
+  provider?: ('resend' | 'mock') | null;
+  messageId?: string | null;
+  locale?: ('vi' | 'en') | null;
+  sentAt?: string | null;
+  deliveredAt?: string | null;
+  openedAt?: string | null;
+  openCount?: number | null;
+  clickedAt?: string | null;
+  clickCount?: number | null;
+  bouncedAt?: string | null;
+  error?: string | null;
+  attempts?: number | null;
+  triggeredBy?: (number | null) | User;
+  events?:
+    | {
+        type?: string | null;
+        at?: string | null;
+        webhookId?: string | null;
+        detail?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  from?: string | null;
+  replyTo?: string | null;
+  template?: string | null;
+  props?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  html?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -952,6 +1063,98 @@ export interface PayloadKv {
     | number
     | boolean
     | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs".
+ */
+export interface PayloadJob {
+  id: number;
+  /**
+   * Input data provided to the job
+   */
+  input?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  taskStatus?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  completedAt?: string | null;
+  totalTried?: number | null;
+  /**
+   * If hasError is true this job will not be retried
+   */
+  hasError?: boolean | null;
+  /**
+   * If hasError is true, this is the error that caused it
+   */
+  error?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Task execution log
+   */
+  log?:
+    | {
+        executedAt: string;
+        completedAt: string;
+        taskSlug: 'inline' | 'sendEmail';
+        taskID: string;
+        input?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        output?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        state: 'failed' | 'succeeded';
+        error?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  taskSlug?: ('inline' | 'sendEmail') | null;
+  queue?: string | null;
+  waitUntil?: string | null;
+  processing?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -999,6 +1202,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'orders';
         value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'email-logs';
+        value: number | EmailLog;
       } | null)
     | ({
         relationTo: 'users';
@@ -1563,6 +1770,7 @@ export interface LeadsSelect<T extends boolean = true> {
   source?: T;
   status?: T;
   assignedTo?: T;
+  language?: T;
   notes?:
     | T
     | {
@@ -1591,11 +1799,13 @@ export interface AppointmentsSelect<T extends boolean = true> {
   lead?: T;
   customerName?: T;
   phone?: T;
+  email?: T;
   scheduledAt?: T;
   product?: T;
   productText?: T;
   status?: T;
   assignedTo?: T;
+  language?: T;
   note?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1637,7 +1847,48 @@ export interface OrdersSelect<T extends boolean = true> {
   paymentConfirmedAt?: T;
   status?: T;
   assignedTo?: T;
+  language?: T;
   notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "email-logs_select".
+ */
+export interface EmailLogsSelect<T extends boolean = true> {
+  to?: T;
+  event?: T;
+  subject?: T;
+  related?: T;
+  status?: T;
+  provider?: T;
+  messageId?: T;
+  locale?: T;
+  sentAt?: T;
+  deliveredAt?: T;
+  openedAt?: T;
+  openCount?: T;
+  clickedAt?: T;
+  clickCount?: T;
+  bouncedAt?: T;
+  error?: T;
+  attempts?: T;
+  triggeredBy?: T;
+  events?:
+    | T
+    | {
+        type?: T;
+        at?: T;
+        webhookId?: T;
+        detail?: T;
+        id?: T;
+      };
+  from?: T;
+  replyTo?: T;
+  template?: T;
+  props?: T;
+  html?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1687,6 +1938,37 @@ export interface AuditLogsSelect<T extends boolean = true> {
 export interface PayloadKvSelect<T extends boolean = true> {
   key?: T;
   data?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs_select".
+ */
+export interface PayloadJobsSelect<T extends boolean = true> {
+  input?: T;
+  taskStatus?: T;
+  completedAt?: T;
+  totalTried?: T;
+  hasError?: T;
+  error?: T;
+  log?:
+    | T
+    | {
+        executedAt?: T;
+        completedAt?: T;
+        taskSlug?: T;
+        taskID?: T;
+        input?: T;
+        output?: T;
+        state?: T;
+        error?: T;
+        id?: T;
+      };
+  taskSlug?: T;
+  queue?: T;
+  waitUntil?: T;
+  processing?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1765,12 +2047,6 @@ export interface SiteSetting {
      */
     transferNote?: string | null;
   };
-  notificationEmails?:
-    | {
-        email: string;
-        id?: string | null;
-      }[]
-    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1871,6 +2147,119 @@ export interface Footer {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "email-settings".
+ */
+export interface EmailSetting {
+  id: number;
+  /**
+   * Off = no emails are sent (except test).
+   */
+  enabled?: boolean | null;
+  fromName?: string | null;
+  /**
+   * Must be on a domain verified in Resend. Empty = EMAIL_FROM env.
+   */
+  fromEmail?: string | null;
+  /**
+   * Replies from customers go here.
+   */
+  replyTo?: string | null;
+  staffRecipients?:
+    | {
+        email: string;
+        events?: ('order' | 'lead' | 'appointment')[] | null;
+        id?: string | null;
+      }[]
+    | null;
+  notifyAdmins?: boolean | null;
+  notifyAssignee?: boolean | null;
+  /**
+   * Internal. Placeholders: {orderNumber}, {name}. Empty = default text.
+   */
+  orderCreatedStaff?: {
+    enabled?: boolean | null;
+    subject?: string | null;
+    intro?: string | null;
+  };
+  /**
+   * To the customer (if an email is present). Placeholders: {orderNumber}, {name}. Empty = default text.
+   */
+  orderCreatedCustomer?: {
+    enabled?: boolean | null;
+    subject?: string | null;
+    intro?: string | null;
+  };
+  /**
+   * To the customer (if an email is present). Placeholders: {orderNumber}, {name}, {status}. Empty = default text.
+   */
+  orderStatusCustomer?: {
+    enabled?: boolean | null;
+    statuses?: ('processing' | 'delivering' | 'completed' | 'cancelled')[] | null;
+    subject?: string | null;
+    intro?: string | null;
+  };
+  /**
+   * To the customer (if an email is present). Placeholders: {orderNumber}, {name}. Empty = default text.
+   */
+  orderPaymentCustomer?: {
+    enabled?: boolean | null;
+    subject?: string | null;
+    intro?: string | null;
+  };
+  /**
+   * Internal. Placeholders: {name}, {type}. Empty = default text.
+   */
+  leadCreatedStaff?: {
+    enabled?: boolean | null;
+    subject?: string | null;
+    intro?: string | null;
+  };
+  /**
+   * To the customer (if an email is present). Placeholders: {name}, {type}. Empty = default text.
+   */
+  leadCreatedCustomer?: {
+    enabled?: boolean | null;
+    subject?: string | null;
+    intro?: string | null;
+  };
+  /**
+   * Internal. Placeholders: {name}, {time}. Empty = default text.
+   */
+  appointmentCreatedStaff?: {
+    enabled?: boolean | null;
+    subject?: string | null;
+    intro?: string | null;
+  };
+  /**
+   * To the customer (if an email is present). Placeholders: {name}, {time}. Empty = default text.
+   */
+  appointmentCreatedCustomer?: {
+    enabled?: boolean | null;
+    subject?: string | null;
+    intro?: string | null;
+  };
+  /**
+   * To the customer (if an email is present). Placeholders: {name}, {time}, {status}. Empty = default text.
+   */
+  appointmentStatusCustomer?: {
+    enabled?: boolean | null;
+    statuses?: ('confirmed' | 'cancelled')[] | null;
+    subject?: string | null;
+    intro?: string | null;
+  };
+  /**
+   * Internal. Placeholders: {entity}, {name}. Empty = default text.
+   */
+  assignedStaff?: {
+    enabled?: boolean | null;
+    subject?: string | null;
+    intro?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
@@ -1910,12 +2299,6 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         accountNumber?: T;
         accountName?: T;
         transferNote?: T;
-      };
-  notificationEmails?:
-    | T
-    | {
-        email?: T;
-        id?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -2017,6 +2400,100 @@ export interface FooterSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "email-settings_select".
+ */
+export interface EmailSettingsSelect<T extends boolean = true> {
+  enabled?: T;
+  fromName?: T;
+  fromEmail?: T;
+  replyTo?: T;
+  staffRecipients?:
+    | T
+    | {
+        email?: T;
+        events?: T;
+        id?: T;
+      };
+  notifyAdmins?: T;
+  notifyAssignee?: T;
+  orderCreatedStaff?:
+    | T
+    | {
+        enabled?: T;
+        subject?: T;
+        intro?: T;
+      };
+  orderCreatedCustomer?:
+    | T
+    | {
+        enabled?: T;
+        subject?: T;
+        intro?: T;
+      };
+  orderStatusCustomer?:
+    | T
+    | {
+        enabled?: T;
+        statuses?: T;
+        subject?: T;
+        intro?: T;
+      };
+  orderPaymentCustomer?:
+    | T
+    | {
+        enabled?: T;
+        subject?: T;
+        intro?: T;
+      };
+  leadCreatedStaff?:
+    | T
+    | {
+        enabled?: T;
+        subject?: T;
+        intro?: T;
+      };
+  leadCreatedCustomer?:
+    | T
+    | {
+        enabled?: T;
+        subject?: T;
+        intro?: T;
+      };
+  appointmentCreatedStaff?:
+    | T
+    | {
+        enabled?: T;
+        subject?: T;
+        intro?: T;
+      };
+  appointmentCreatedCustomer?:
+    | T
+    | {
+        enabled?: T;
+        subject?: T;
+        intro?: T;
+      };
+  appointmentStatusCustomer?:
+    | T
+    | {
+        enabled?: T;
+        statuses?: T;
+        subject?: T;
+        intro?: T;
+      };
+  assignedStaff?:
+    | T
+    | {
+        enabled?: T;
+        subject?: T;
+        intro?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "collections_widget".
  */
 export interface CollectionsWidget {
@@ -2024,6 +2501,18 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskSendEmail".
+ */
+export interface TaskSendEmail {
+  input: {
+    logId: string;
+  };
+  output: {
+    messageId?: string | null;
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

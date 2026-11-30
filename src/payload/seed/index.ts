@@ -25,8 +25,8 @@ import { paragraphs, richDoc } from './lexical';
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const IMAGES_DIR = path.resolve(dirname, '../../../public/images');
 
-// Mọi lệnh đều bỏ qua access control và không ghi audit log.
-const OPTS = { overrideAccess: true, context: { skipAudit: true } } as const;
+// Mọi lệnh đều bỏ qua access control, không ghi audit log và không gửi email.
+const OPTS = { overrideAccess: true, context: { skipAudit: true, skipEmails: true } } as const;
 
 type ID = number | string;
 type Stats = Record<string, { created: number; updated: number }>;
@@ -421,8 +421,16 @@ async function seedGlobals(
       return { dayOfWeek: String(d), open: h?.open ?? null, close: h?.close ?? null, closed: !h };
     }),
     hoursText: HOURS_TEXT,
-    notificationEmails: [{ email: SITE.email }],
     bankTransfer: BANK_TRANSFER,
+  });
+
+  await updateGlobal(payload, 'email-settings', {
+    enabled: true,
+    fromName: SITE.name,
+    replyTo: SITE.email,
+    staffRecipients: [{ email: SITE.email }],
+    notifyAdmins: false,
+    notifyAssignee: true,
   });
 
   await updateGlobal(payload, 'navigation', {

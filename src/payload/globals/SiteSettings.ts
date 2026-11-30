@@ -112,7 +112,8 @@ export const SiteSettings: GlobalConfig = {
           ],
         },
         {
-          label: { vi: 'Thanh toán & thông báo', en: 'Payment & notifications' },
+          label: { vi: 'Thanh toán', en: 'Payment' },
+          description: { vi: 'Email nhận thông báo đã chuyển sang menu Email › Cấu hình email.', en: 'Notification emails moved to Email › Email settings.' },
           fields: [
             {
               name: 'bankTransfer',
@@ -131,13 +132,6 @@ export const SiteSettings: GlobalConfig = {
                   admin: { description: 'Có thể dùng {orderNumber} để chèn mã đơn.' },
                 },
               ],
-            },
-            {
-              name: 'notificationEmails',
-              type: 'array',
-              label: { vi: 'Email nhận thông báo (lead, lịch hẹn, đơn hàng)', en: 'Notification emails' },
-              labels: { singular: { vi: 'Email', en: 'Email' }, plural: { vi: 'Email', en: 'Emails' } },
-              fields: [{ name: 'email', type: 'email', required: true, label: { vi: 'Email', en: 'Email' } }],
             },
           ],
         },
