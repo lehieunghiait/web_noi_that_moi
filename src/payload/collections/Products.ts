@@ -46,7 +46,11 @@ export const Products: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['featuredImage', 'name', 'code', 'price', 'availability', '_status'],
     listSearchableFields: ['name', 'code'],
-    components: { beforeList: ['/payload/components/ProductImportHelp#ProductImportBar'] },
+    components: {
+      beforeList: ['/payload/components/ProductImportHelp#ProductImportBar'],
+      // Trang danh sách dạng lưới/danh sách ảnh + panel chi tiết; chế độ "Bảng" vẫn là list view gốc.
+      views: { list: { Component: '/payload/components/products/ProductsListView#ProductsListView' } },
+    },
     preview: (doc) => previewUrl(doc?.slug),
     livePreview: {
       url: ({ data }) => previewUrl(data?.slug),

@@ -62,7 +62,7 @@ export function ProductImportHelp(props: { path?: string }) {
 
 export function ProductImportBar() {
   return (
-    <div style={{ ...box, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '10px 16px' }}>
+    <div className="lf-import-bar" style={{ ...box, margin: '12px var(--gutter-h) 16px', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '10px 16px' }}>
       <span style={{ marginRight: 'auto' }}>Thêm / cập nhật nhiều sản phẩm cùng lúc bằng file Excel.</span>
       <a href={CREATE_URL} style={primary}>
         Import từ Excel
