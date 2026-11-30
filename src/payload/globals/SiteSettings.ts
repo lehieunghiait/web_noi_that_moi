@@ -1,0 +1,141 @@
+import type { GlobalConfig } from 'payload';
+import { anyone, isAdmin } from '../access';
+import { auditGlobalAfterChange } from '../hooks/auditLog';
+
+const DAYS = [
+  { vi: 'Chủ nhật', en: 'Sunday' },
+  { vi: 'Thứ 2', en: 'Monday' },
+  { vi: 'Thứ 3', en: 'Tuesday' },
+  { vi: 'Thứ 4', en: 'Wednesday' },
+  { vi: 'Thứ 5', en: 'Thursday' },
+  { vi: 'Thứ 6', en: 'Friday' },
+  { vi: 'Thứ 7', en: 'Saturday' },
+];
+
+// Thông tin showroom / doanh nghiệp dùng chung toàn web. Chỉ admin được sửa.
+export const SiteSettings: GlobalConfig = {
+  slug: 'site-settings',
+  label: { vi: 'Thông tin showroom', en: 'Site settings' },
+  admin: { group: { vi: 'Cấu hình web', en: 'Site config' } },
+  access: { read: anyone, update: isAdmin },
+  hooks: { afterChange: [auditGlobalAfterChange] },
+  fields: [
+    {
+      type: 'tabs',
+      tabs: [
+        {
+          label: { vi: 'Doanh nghiệp', en: 'Business' },
+          fields: [
+            { name: 'name', type: 'text', required: true, label: { vi: 'Tên thương hiệu', en: 'Brand name' } },
+            { name: 'company', type: 'text', localized: true, label: { vi: 'Tên công ty', en: 'Company name' } },
+            { name: 'taxId', type: 'text', label: { vi: 'Mã số thuế', en: 'Tax ID' } },
+            {
+              name: 'promo',
+              type: 'text',
+              localized: true,
+              label: { vi: 'Thông báo thanh trên cùng', en: 'Top bar promo' },
+            },
+          ],
+        },
+        {
+          label: { vi: 'Liên hệ', en: 'Contact' },
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                { name: 'phone', type: 'text', required: true, label: { vi: 'Số điện thoại (liền)', en: 'Phone (raw)' }, admin: { width: '50%', placeholder: '0902317767' } },
+                { name: 'phoneDisplay', type: 'text', label: { vi: 'Số điện thoại hiển thị', en: 'Phone (display)' }, admin: { width: '50%', placeholder: '0902 317 767' } },
+              ],
+            },
+            { name: 'email', type: 'email', label: { vi: 'Email', en: 'Email' } },
+            { name: 'zalo', type: 'text', label: { vi: 'Link Zalo', en: 'Zalo URL' } },
+            { name: 'facebook', type: 'text', label: { vi: 'Facebook', en: 'Facebook' } },
+            { name: 'instagram', type: 'text', label: { vi: 'Instagram', en: 'Instagram' } },
+          ],
+        },
+        {
+          label: { vi: 'Địa chỉ', en: 'Address' },
+          fields: [
+            { name: 'address', type: 'text', localized: true, label: { vi: 'Địa chỉ đầy đủ', en: 'Full address' } },
+            { name: 'addressShort', type: 'text', localized: true, label: { vi: 'Địa chỉ ngắn', en: 'Short address' } },
+            { name: 'maps', type: 'text', label: { vi: 'Link Google Maps', en: 'Google Maps URL' } },
+            {
+              name: 'geo',
+              type: 'group',
+              label: { vi: 'Toạ độ', en: 'Coordinates' },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'lat', type: 'number', label: { vi: 'Vĩ độ', en: 'Latitude' }, admin: { width: '50%', step: 0.0000001 } },
+                    { name: 'lng', type: 'number', label: { vi: 'Kinh độ', en: 'Longitude' }, admin: { width: '50%', step: 0.0000001 } },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: { vi: 'Giờ mở cửa', en: 'Opening hours' },
+          fields: [
+            {
+              name: 'openingHours',
+              type: 'array',
+              maxRows: 7,
+              label: { vi: 'Giờ mở cửa theo thứ', en: 'Opening hours by day' },
+              labels: { singular: { vi: 'Ngày', en: 'Day' }, plural: { vi: 'Ngày', en: 'Days' } },
+              fields: [
+                {
+                  name: 'dayOfWeek',
+                  type: 'select',
+                  required: true,
+                  label: { vi: 'Thứ', en: 'Day' },
+                  options: DAYS.map((label, i) => ({ label, value: String(i) })),
+                },
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'open', type: 'number', min: 0, max: 24, label: { vi: 'Mở (giờ)', en: 'Opens (hour)' }, admin: { width: '33%', step: 0.5 } },
+                    { name: 'close', type: 'number', min: 0, max: 24, label: { vi: 'Đóng (giờ)', en: 'Closes (hour)' }, admin: { width: '33%', step: 0.5 } },
+                    { name: 'closed', type: 'checkbox', defaultValue: false, label: { vi: 'Nghỉ', en: 'Closed' }, admin: { width: '33%' } },
+                  ],
+                },
+              ],
+            },
+            {
+              name: 'hoursText',
+              type: 'text',
+              localized: true,
+              label: { vi: 'Giờ mở cửa (dòng hiển thị)', en: 'Hours text' },
+              admin: { placeholder: 'Thứ 2 – Thứ 7: 9:00 – 19:00 · Chủ nhật: 9:00 – 18:00' },
+            },
+          ],
+        },
+        {
+          label: { vi: 'Thanh toán', en: 'Payment' },
+          description: { vi: 'Email nhận thông báo đã chuyển sang menu Email › Cấu hình email.', en: 'Notification emails moved to Email › Email settings.' },
+          fields: [
+            {
+              name: 'bankTransfer',
+              type: 'group',
+              label: { vi: 'Chuyển khoản ngân hàng', en: 'Bank transfer' },
+              admin: { description: 'Hiển thị cho khách khi đặt hàng chọn chuyển khoản.' },
+              fields: [
+                { name: 'bankName', type: 'text', label: { vi: 'Ngân hàng', en: 'Bank' } },
+                { name: 'accountNumber', type: 'text', label: { vi: 'Số tài khoản', en: 'Account number' } },
+                { name: 'accountName', type: 'text', label: { vi: 'Chủ tài khoản', en: 'Account name' } },
+                {
+                  name: 'transferNote',
+                  type: 'textarea',
+                  localized: true,
+                  label: { vi: 'Hướng dẫn / nội dung chuyển khoản', en: 'Transfer note' },
+                  admin: { description: 'Có thể dùng {orderNumber} để chèn mã đơn.' },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};

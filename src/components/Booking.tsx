@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { HOURS, SITE } from '@/data/site';
+import { HOURS, SITE, type Hours, type Site } from '@/data/site';
 import { getOpenStatus } from '@/lib/hours';
 import Icon from './Icon';
 
@@ -11,9 +11,9 @@ export const useBooking = () => useContext(BookingCtx);
 const SLOTS = ['9:00', '10:00', '11:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
 const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
-function buildDays() {
-  const st = getOpenStatus();
-  const start = HOURS[st.dow] && st.hour >= (HOURS[st.dow]!.close - 1) ? 1 : 0;
+function buildDays(hours: Hours) {
+  const st = getOpenStatus(new Date(), hours);
+  const start = hours[st.dow] && st.hour >= (hours[st.dow]!.close - 1) ? 1 : 0;
   const base = new Date();
   return Array.from({ length: 6 }, (_, i) => {
     const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i + start);
@@ -29,7 +29,9 @@ function buildDays() {
   });
 }
 
-export function BookingProvider({ children }: { children: React.ReactNode }) {
+type BookingSite = Pick<Site, 'phoneDisplay' | 'addressShort' | 'maps'>;
+
+export function BookingProvider({ children, site = SITE, hours = HOURS }: { children: React.ReactNode; site?: BookingSite; hours?: Hours }) {
   const [isOpen, setOpen] = useState(false);
   const [product, setProduct] = useState('');
   const [days, setDays] = useState<ReturnType<typeof buildDays>>([]);
@@ -41,10 +43,10 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
 
   const open = useCallback((p?: string) => {
     setProduct(p ?? '');
-    setDays(buildDays());
+    setDays(buildDays(hours));
     setDay(0); setSlot(0); setDone(false); setError('');
     setOpen(true);
-  }, []);
+  }, [hours]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -57,9 +59,9 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
   const chosen = days[day];
   const slots = useMemo(() => {
     if (!chosen) return [];
-    const close = HOURS[chosen.dow]?.close ?? 19;
+    const close = hours[chosen.dow]?.close ?? 19;
     return SLOTS.filter((t) => parseInt(t, 10) < close && !(chosen.rel === 0 && parseInt(t, 10) <= chosen.hourNow));
-  }, [chosen]);
+  }, [chosen, hours]);
   const label = chosen ? `${slots[slot] ?? slots[0] ?? ''} ${chosen.rel === 0 ? 'hôm nay' : chosen.rel === 1 ? 'ngày mai' : chosen.date}` : '';
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -76,7 +78,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
       if (!res.ok) throw new Error();
       setDone(true);
     } catch {
-      setError('Chưa gửi được lịch. Vui lòng thử lại hoặc gọi ' + SITE.phoneDisplay + '.');
+      setError('Chưa gửi được lịch. Vui lòng thử lại hoặc gọi ' + site.phoneDisplay + '.');
     } finally { setSending(false); }
   }
 
@@ -89,7 +91,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
             <div className="modal-head">
               <div>
                 <h2 id="booking-title" className="modal-title">Đặt lịch xem showroom</h2>
-                <p className="muted small">{SITE.addressShort}</p>
+                <p className="muted small">{site.addressShort}</p>
               </div>
               <button className="icon-btn" aria-label="Đóng" onClick={() => setOpen(false)}><Icon name="close" size={22} /></button>
             </div>
@@ -126,7 +128,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
                 <div className="done-icon"><Icon name="check" size={26} stroke={2.4} /></div>
                 <p className="done-title">Đã đặt lịch {label}</p>
                 <p className="muted">Linh&apos;s sẽ nhắn Zalo xác nhận trong giờ làm việc.</p>
-                <a className="btn btn-ghost" href={SITE.maps} target="_blank" rel="noopener">Mở chỉ đường Google Maps</a>
+                <a className="btn btn-ghost" href={site.maps} target="_blank" rel="noopener">Mở chỉ đường Google Maps</a>
               </div>
             )}
           </div>

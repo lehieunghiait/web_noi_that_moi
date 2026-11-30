@@ -54,3 +54,145 @@ export const JOURNAL = {
     { cat: 'Màu sắc', title: 'Tủ sơn màu: chọn màu nào cho phòng khách?', img: '/images/tu819.webp', alt: 'Tủ sơn màu cam đỏ trong phòng khách – gợi ý chọn màu tủ gỗ nội thất', href: '/cam-hung/chon-mau-tu-son', cutout: true },
   ],
 };
+
+// ---- Kiểu dữ liệu các khối trang chủ (CMS → component) + giá trị mặc định khi CMS trống. ----
+export type LinkData = { label: string; href: string; newTab?: boolean };
+
+export type HeroSlide = { src: string; alt: string };
+export type HeroButton = { kind: 'link' | 'booking'; label: string; href?: string; className: string; external?: boolean };
+export type HeroPick = { name: string; code: string; img: string; alt: string; href: string; price?: string };
+export type HeroData = {
+  kicker: string;
+  heading: string;
+  subheading: string;
+  slides: HeroSlide[];
+  buttons: HeroButton[];
+  picksHeading: string;
+  picks: HeroPick[];
+};
+
+export type CollectionItem = { name: string; kicker: string; img: string; alt: string; href: string; cutout?: boolean; pos?: string };
+export type CollectionsData = {
+  anchor: string;
+  kicker: string;
+  heading: string;
+  intro: string;
+  mainLinkLabel: string;
+  main: CollectionItem;
+  small: CollectionItem[];
+};
+
+export type StyleItem = { name: string; desc: string; img: string; alt: string; href: string };
+export type StylesData = { kicker: string; heading: string; intro: string; items: StyleItem[] };
+
+export type SpaceItem = { name: string; href: string; img: string; alt: string; cutout: boolean };
+export type SpacesData = { kicker: string; heading: string; viewAll: LinkData | null; items: SpaceItem[] };
+
+export type ProductCard = Product & { price?: string };
+export type ProductTabData = { id: string; label: string; items: ProductCard[] };
+export type FeaturedProductsData = { heading: string; viewAll: LinkData | null; tabs: ProductTabData[] };
+
+export type JournalMain = { cat: string; title: string; desc: string; img: string; alt: string; href: string };
+export type JournalSide = { cat: string; title: string; img: string; alt: string; href: string; cutout: boolean };
+export type JournalData = { kicker: string; heading: string; viewAll: LinkData | null; main: JournalMain; side: JournalSide[] };
+
+export type BrandFact = { value: string; label: string };
+export type BrandStoryData = { kicker: string; heading: string; text: string; img: string; alt: string; facts: BrandFact[]; link: LinkData };
+
+export type HomeSection =
+  | { type: 'hero'; data: HeroData }
+  | { type: 'featuredCollections'; data: CollectionsData }
+  | { type: 'styles'; data: StylesData }
+  | { type: 'spaces'; data: SpacesData }
+  | { type: 'featuredProducts'; data: FeaturedProductsData }
+  | { type: 'journal'; data: JournalData }
+  | { type: 'brandStory'; data: BrandStoryData };
+
+/** Đường dẫn mặc định của một phong cách (giữ đúng cách tạo slug của giao diện cũ). */
+export const styleHref = (name: string) =>
+  `/phong-cach/${name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/\s+/g, '-')}`;
+
+export const HERO_DEFAULT: HeroData = {
+  kicker: 'Nội thất gỗ · Thảo Điền, Quận 2 từ 2016',
+  heading: 'Nội thất gỗ mang *hồn Đông Dương*',
+  subheading: 'Gỗ trầm màu, tay nắm đồng, đường chạm mềm – làm ra để sống cùng bạn nhiều năm. Showroom tại 67 Xuân Thủy, Thảo Điền, Quận 2.',
+  // 3 slide placeholder – CMS có ảnh nền/slide sẽ thay thế
+  slides: [
+    { src: '', alt: 'Ảnh 1 – Không gian phòng khách nội thất gỗ Đông Dương' },
+    { src: '', alt: 'Ảnh 2 – Phòng ngủ gỗ tự nhiên tại showroom Thảo Điền' },
+    { src: '', alt: 'Ảnh 3 – Bộ bàn ăn gỗ tự nhiên Linh\'s Furniture' },
+  ],
+  buttons: [
+    { kind: 'link', label: 'Khám phá bộ sưu tập', href: '#bo-suu-tap', className: 'btn btn-primary btn-square' },
+    { kind: 'booking', label: 'Đặt lịch xem showroom', className: 'btn-text' },
+  ],
+  picksHeading: 'Sản phẩm nổi bật',
+  picks: HERO_PICKS,
+};
+
+export const COLLECTIONS_DEFAULT: CollectionsData = {
+  anchor: 'bo-suu-tap',
+  kicker: 'Bộ sưu tập',
+  heading: 'Bộ sưu tập nổi bật',
+  intro: 'Mỗi bộ sưu tập là một cách sống: chọn một bộ, xem trọn những món đi cùng nhau.',
+  mainLinkLabel: 'Khám phá bộ sưu tập',
+  main: COLLECTIONS.main,
+  small: COLLECTIONS.small,
+};
+
+export const STYLES_DEFAULT: StylesData = {
+  kicker: 'Phong cách nội thất',
+  heading: 'Bạn thuộc về *phong cách* nào?',
+  intro: 'Chọn một phong cách để xem không gian mẫu và những sản phẩm được dùng trong đó.',
+  items: STYLES.map((s) => ({ ...s, href: styleHref(s.name) })),
+};
+
+export const SPACES_DEFAULT: SpacesData = {
+  kicker: 'Không gian',
+  heading: 'Khám phá không gian',
+  viewAll: { label: 'Tất cả sản phẩm', href: '/san-pham' },
+  items: SPACES,
+};
+
+export const FEATURED_PRODUCTS_DEFAULT: FeaturedProductsData = {
+  heading: 'Sản phẩm nổi bật',
+  viewAll: null,
+  tabs: PRODUCT_TABS.map((t) => ({
+    id: t.id,
+    label: t.label,
+    items: t.order.split('').map((id) => PRODUCTS.find((p) => p.id === id)!).filter(Boolean),
+  })),
+};
+
+export const JOURNAL_DEFAULT: JournalData = {
+  kicker: 'Cảm hứng',
+  heading: 'Không gian sống',
+  viewAll: { label: 'Tất cả bài viết', href: '/cam-hung' },
+  main: JOURNAL.main,
+  side: JOURNAL.side,
+};
+
+export const BRAND_STORY_DEFAULT: BrandStoryData = {
+  kicker: "Về Linh's Furniture",
+  heading: 'Giữ nét đẹp nhà Việt xưa, *vừa vặn* căn hộ hôm nay',
+  text: "Từ năm 2016 ở Thảo Điền, Quận 2, Linh's theo đuổi một thẩm mỹ: gỗ trầm, đường chạm tiết chế, tay nắm đồng ấm. Mỗi món đồ được làm để dùng lâu, và có thể làm lại theo đúng kích thước nhà bạn.",
+  img: '',
+  alt: '',
+  facts: [
+    { value: '2016', label: 'Bắt đầu ở Thảo Điền' },
+    { value: 'Gỗ tự nhiên', label: 'Ghi rõ trên từng sản phẩm' },
+    { value: 'Theo yêu cầu', label: 'Đổi kích thước, màu gỗ' },
+  ],
+  link: { label: 'Câu chuyện của chúng tôi', href: '/ve-chung-toi' },
+};
+
+/** Thứ tự mặc định các khối trang chủ (khi CMS chưa có layout). */
+export const HOME_SECTIONS_DEFAULT: HomeSection[] = [
+  { type: 'hero', data: HERO_DEFAULT },
+  { type: 'featuredCollections', data: COLLECTIONS_DEFAULT },
+  { type: 'styles', data: STYLES_DEFAULT },
+  { type: 'spaces', data: SPACES_DEFAULT },
+  { type: 'featuredProducts', data: FEATURED_PRODUCTS_DEFAULT },
+  { type: 'journal', data: JOURNAL_DEFAULT },
+  { type: 'brandStory', data: BRAND_STORY_DEFAULT },
+];

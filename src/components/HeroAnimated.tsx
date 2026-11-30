@@ -3,22 +3,22 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { HERO_PICKS } from '@/data/home';
+import { HERO_DEFAULT, type HeroData } from '@/data/home';
+import { withEm } from './Em';
 import BookingButton from './BookingButton';
 import Image from 'next/image';
 
 gsap.registerPlugin(ScrollTrigger);
 
-// 3 slide placeholder – sau này thay src + alt là xong
-const SLIDES = [
-  { src: '', alt: 'Ảnh 1 – Không gian phòng khách nội thất gỗ Đông Dương' },
-  { src: '', alt: 'Ảnh 2 – Phòng ngủ gỗ tự nhiên tại showroom Thảo Điền' },
-  { src: '', alt: 'Ảnh 3 – Bộ bàn ăn gỗ tự nhiên Linh\'s Furniture' },
-];
 
 const INTERVAL = 5000; // ms mỗi slide
 
-export default function HeroAnimated() {
+/** Ảnh tuyệt đối (CDN/S3) không qua tối ưu ảnh của Next để khỏi cần cấu hình remotePatterns. */
+const isRemote = (src: string) => /^https?:\/\//.test(src);
+
+export default function HeroAnimated({ data = HERO_DEFAULT }: { data?: HeroData }) {
+  // Slide nền: placeholder mặc định; CMS có ảnh nền/slide sẽ thay src + alt.
+  const SLIDES = data.slides.length ? data.slides : HERO_DEFAULT.slides;
   const [current, setCurrent] = useState(0);
   const slidesRef = useRef<(HTMLDivElement | null)[]>([]);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -134,7 +134,7 @@ export default function HeroAnimated() {
             className="hero-slide"
           >
             {slide.src ? (
-              <Image src={slide.src} alt={slide.alt} fill priority={i === 0} sizes="100vw" className="hero-img" />
+              <Image src={slide.src} alt={slide.alt} fill priority={i === 0} sizes="100vw" className="hero-img" unoptimized={isRemote(slide.src)} />
             ) : (
               <div className="hero-slide-placeholder">
                 <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
@@ -168,35 +168,48 @@ export default function HeroAnimated() {
       <div className="wrap hero-in">
         <div className="hero-copy">
           <p ref={kickerRef} className="kicker" style={{ opacity: 0 }}>
-            Nội thất gỗ · Thảo Điền, Quận 2 từ 2016
+            {data.kicker}
           </p>
           <h1 ref={h1Ref} className="display" style={{ opacity: 0 }}>
-            Nội thất gỗ mang <i>hồn Đông Dương</i>
+            {withEm(data.heading)}
           </h1>
           <p ref={leadRef} className="lead" style={{ opacity: 0 }}>
-            Gỗ trầm màu, tay nắm đồng, đường chạm mềm – làm ra để sống cùng bạn nhiều năm. Showroom tại 67 Xuân Thủy, Thảo Điền, Quận 2.
+            {data.subheading}
           </p>
           <div ref={actionsRef} className="actions" style={{ opacity: 0 }}>
-            <Link href="#bo-suu-tap" className="btn btn-primary btn-square">
-              Khám phá bộ sưu tập
-            </Link>
-            <BookingButton className="btn-text">Đặt lịch xem showroom</BookingButton>
+            {data.buttons.map((b, i) =>
+              b.kind === 'booking' ? (
+                <BookingButton key={i} className={b.className}>{b.label}</BookingButton>
+              ) : b.external ? (
+                <a key={i} href={b.href} className={b.className} target="_blank" rel="noopener noreferrer">{b.label}</a>
+              ) : (
+                <Link key={i} href={b.href || '#'} className={b.className}>
+                  {b.label}
+                </Link>
+              ),
+            )}
           </div>
         </div>
         <div ref={picksRef} className="hero-picks desk-only">
-          <p className="kicker small">Sản phẩm nổi bật</p>
+          <p className="kicker small">{data.picksHeading}</p>
           <div className="hero-picks-row">
-            {HERO_PICKS.map((p) => (
-              <Link key={p.code} href={p.href} className="pick card">
-                <span className="pick-img pick-img-placeholder">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <rect x="3" y="5" width="18" height="14" rx="2" />
-                    <circle cx="12" cy="12" r="3" />
-                    <path d="M8.5 5 L9.5 3 h5 l1 2" />
-                  </svg>
-                </span>
+            {data.picks.map((p, i) => (
+              <Link key={`${p.code}-${i}`} href={p.href} className="pick card">
+                {p.img ? (
+                  <span className="pick-img">
+                    <Image src={p.img} alt={p.alt || p.name} fill sizes="150px" unoptimized={isRemote(p.img)} />
+                  </span>
+                ) : (
+                  <span className="pick-img pick-img-placeholder">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="5" width="18" height="14" rx="2" />
+                      <circle cx="12" cy="12" r="3" />
+                      <path d="M8.5 5 L9.5 3 h5 l1 2" />
+                    </svg>
+                  </span>
+                )}
                 <span className="pick-name">{p.name}</span>
-                <span className="muted xsmall">{p.code} · Giá từ [GIÁ]</span>
+                <span className="muted xsmall">{p.code} · {p.price ? <>Giá từ <b className="pick-price">{p.price}</b></> : 'Liên hệ'}</span>
               </Link>
             ))}
           </div>

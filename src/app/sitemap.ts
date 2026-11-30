@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { SITE } from '@/data/site';
+import { STYLE_DETAILS } from '@/data/styles';
 
 const BASE = SITE.url;
 const now = new Date();
@@ -16,6 +17,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE}/ban-tho`,                      lastModified: now, changeFrequency: 'weekly',  priority: 0.8  },
     { url: `${BASE}/men-goi-nhung`,                lastModified: now, changeFrequency: 'monthly', priority: 0.75 },
     { url: `${BASE}/phong-cach`,                   lastModified: now, changeFrequency: 'monthly', priority: 0.75 },
+    ...STYLE_DETAILS.map((d) => ({ url: `${BASE}/phong-cach/${d.slug}`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.7 })),
+    { url: `${BASE}/khong-gian`,                   lastModified: now, changeFrequency: 'monthly', priority: 0.75 },
     { url: `${BASE}/cam-hung`,                     lastModified: now, changeFrequency: 'weekly',  priority: 0.7  },
     { url: `${BASE}/ve-chung-toi`,                 lastModified: now, changeFrequency: 'monthly', priority: 0.65 },
     { url: `${BASE}/lien-he`,                      lastModified: now, changeFrequency: 'monthly', priority: 0.65 },
