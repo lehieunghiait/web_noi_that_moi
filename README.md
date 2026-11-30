@@ -4,6 +4,8 @@ Mã nguồn trang chủ theo brief (8 section): Hero · Bộ sưu tập nổi b�
 
 Công nghệ: Next.js 15 (App Router) + React 19 + TypeScript + CSS thuần, Payload CMS 3 (admin tại `/admin`) + PostgreSQL, font Playfair Display & Be Vietnam Pro (có đủ dấu tiếng Việt).
 
+**Hướng dẫn sử dụng website & trang quản trị (cho người vận hành):** [docs/HUONG_DAN_SU_DUNG.md](docs/HUONG_DAN_SU_DUNG.md)
+
 ## Chạy trên máy Windows
 
 1. Cài **Node.js 20 LTS** tại https://nodejs.org (chọn bản LTS, bấm Next đến hết).
