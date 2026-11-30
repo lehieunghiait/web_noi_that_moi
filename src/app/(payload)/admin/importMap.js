@@ -28,7 +28,15 @@ import { ProductImportHelp as ProductImportHelp_d4b7fa36d3e377601789d08cacbdbb97
 import { EmailPreview as EmailPreview_99fc2e68671d2f4f6830489e491c5016 } from '../../../payload/components/EmailPreview'
 import { EmailStatusCell as EmailStatusCell_505c807d4f25119cf8c968165500bf8d } from '../../../payload/components/EmailStatusCell'
 import { EmailSettingsStatus as EmailSettingsStatus_61a570e50d4e33a98f34a075eabe0e77 } from '../../../payload/components/EmailSettingsStatus'
+import { Avatar as Avatar_768fda7a5c1069951b91b2ffaea5906c } from '../../../payload/components/admin/Avatar'
+import { BrandIcon as BrandIcon_1f199613b9251316a7090eb0e30dbd0c } from '../../../payload/components/admin/Brand'
+import { BrandLogo as BrandLogo_1f199613b9251316a7090eb0e30dbd0c } from '../../../payload/components/admin/Brand'
+import { HeaderSearch as HeaderSearch_6e25286e7fa66f5d6abd5bd2bd0becbc } from '../../../payload/components/admin/HeaderSearch'
+import { HeaderNotifications as HeaderNotifications_6bec7a6662ee0315f400d2c7732ca95c } from '../../../payload/components/admin/HeaderNotifications'
+import { AccountMenu as AccountMenu_c42adc1312d35a6ddfd494b5f24a0f8d } from '../../../payload/components/admin/AccountMenu'
 import { Dashboard as Dashboard_85b72bc5c0d30238d51de444df4399a6 } from '../../../payload/components/Dashboard'
+import { NavBrand as NavBrand_1f199613b9251316a7090eb0e30dbd0c } from '../../../payload/components/admin/Brand'
+import { NavDashboardLink as NavDashboardLink_7d370d14039a14fd58de76d72aa0f98c } from '../../../payload/components/admin/NavDashboardLink'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
@@ -64,7 +72,15 @@ export const importMap = {
   "/payload/components/EmailPreview#EmailPreview": EmailPreview_99fc2e68671d2f4f6830489e491c5016,
   "/payload/components/EmailStatusCell#EmailStatusCell": EmailStatusCell_505c807d4f25119cf8c968165500bf8d,
   "/payload/components/EmailSettingsStatus#EmailSettingsStatus": EmailSettingsStatus_61a570e50d4e33a98f34a075eabe0e77,
+  "/payload/components/admin/Avatar#Avatar": Avatar_768fda7a5c1069951b91b2ffaea5906c,
+  "/payload/components/admin/Brand#BrandIcon": BrandIcon_1f199613b9251316a7090eb0e30dbd0c,
+  "/payload/components/admin/Brand#BrandLogo": BrandLogo_1f199613b9251316a7090eb0e30dbd0c,
+  "/payload/components/admin/HeaderSearch#HeaderSearch": HeaderSearch_6e25286e7fa66f5d6abd5bd2bd0becbc,
+  "/payload/components/admin/HeaderNotifications#HeaderNotifications": HeaderNotifications_6bec7a6662ee0315f400d2c7732ca95c,
+  "/payload/components/admin/AccountMenu#AccountMenu": AccountMenu_c42adc1312d35a6ddfd494b5f24a0f8d,
   "/payload/components/Dashboard#Dashboard": Dashboard_85b72bc5c0d30238d51de444df4399a6,
+  "/payload/components/admin/Brand#NavBrand": NavBrand_1f199613b9251316a7090eb0e30dbd0c,
+  "/payload/components/admin/NavDashboardLink#NavDashboardLink": NavDashboardLink_7d370d14039a14fd58de76d72aa0f98c,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

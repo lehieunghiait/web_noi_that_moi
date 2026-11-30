@@ -4,16 +4,17 @@ import { EmailTestButton } from './EmailTestButton';
 
 // Khung trạng thái đầu trang "Cấu hình email": đang gửi thật hay mock, webhook đã cấu hình chưa + nút gửi thử.
 const box: React.CSSProperties = {
-  border: '1px solid var(--theme-elevation-150, #e5e7eb)',
-  borderRadius: 8,
+  border: '1px solid var(--lf-line, #e5e7eb)',
+  borderRadius: 'var(--lf-radius, 8px)',
+  boxShadow: 'var(--lf-shadow-xs)',
   padding: '14px 16px',
   margin: '0 0 24px',
-  background: 'var(--theme-elevation-50, #fafafa)',
+  background: 'var(--lf-surface, #fafafa)',
   fontSize: 13,
   lineHeight: 1.7,
 };
-const ok = { color: '#166534', fontWeight: 600 };
-const warn = { color: '#b45309', fontWeight: 600 };
+const ok = { color: 'var(--lf-success, #166534)', fontWeight: 600 };
+const warn = { color: 'var(--lf-warning, #b45309)', fontWeight: 600 };
 
 export function EmailSettingsStatus() {
   const mock = isMockEmail();

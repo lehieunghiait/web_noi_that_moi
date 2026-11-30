@@ -3,24 +3,27 @@ import React from 'react';
 // Khung hướng dẫn + nút tải file mẫu: hiện ở danh sách "Lịch sử import" và đầu form tạo đợt import.
 // Thêm `bar` để dùng dạng thanh gọn trên trang danh sách Sản phẩm.
 const box: React.CSSProperties = {
-  border: '1px solid var(--theme-elevation-150, #e5e7eb)',
-  borderRadius: 8,
-  padding: '14px 16px',
+  border: '1px solid var(--lf-line, #e5e7eb)',
+  borderRadius: 'var(--lf-radius, 8px)',
+  padding: '14px 18px',
   margin: '0 0 20px',
-  background: 'var(--theme-elevation-50, #fafafa)',
-  fontSize: 13,
+  background: 'var(--lf-surface, #fff)',
+  boxShadow: 'var(--lf-shadow-xs)',
+  fontSize: 13.5,
   lineHeight: 1.6,
 };
 const btn: React.CSSProperties = {
   display: 'inline-block',
-  padding: '6px 12px',
-  borderRadius: 4,
-  border: '1px solid var(--theme-elevation-300, #d1d5db)',
+  padding: '8px 14px',
+  borderRadius: 'var(--lf-radius-sm, 4px)',
+  border: '1px solid var(--lf-line-2, #d1d5db)',
+  background: 'var(--lf-surface, #fff)',
+  color: 'var(--lf-ink, inherit)',
   textDecoration: 'none',
-  fontWeight: 600,
+  fontWeight: 500,
   marginRight: 8,
 };
-const primary: React.CSSProperties = { ...btn, background: 'var(--theme-text, #111)', color: 'var(--theme-bg, #fff)', borderColor: 'transparent' };
+const primary: React.CSSProperties = { ...btn, background: 'var(--lf-wood, #111)', color: '#fff', borderColor: 'transparent' };
 
 const TEMPLATE_URL = '/api/product-imports/template';
 const CREATE_URL = '/admin/collections/product-imports/create';

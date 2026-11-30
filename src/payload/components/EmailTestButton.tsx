@@ -38,13 +38,13 @@ export function EmailTestButton() {
         value={to}
         onChange={(e) => setTo(e.target.value)}
         placeholder="email@vidu.com"
-        style={{ padding: '6px 10px', borderRadius: 4, border: '1px solid var(--theme-elevation-300, #d1d5db)', minWidth: 240, background: 'var(--theme-input-bg, #fff)', color: 'inherit' }}
+        style={{ padding: '6px 10px', borderRadius: 'var(--lf-radius-sm, 4px)', border: '1px solid var(--lf-line-2, #d1d5db)', minWidth: 240, background: 'var(--theme-input-bg, #fff)', color: 'inherit' }}
       />
       <button
         type="button"
         onClick={send}
         disabled={state.busy || !to}
-        style={{ padding: '6px 14px', borderRadius: 4, border: 'none', fontWeight: 600, cursor: 'pointer', background: 'var(--theme-text, #111)', color: 'var(--theme-bg, #fff)' }}
+        style={{ padding: '6px 14px', borderRadius: 'var(--lf-radius-sm, 4px)', border: 'none', fontWeight: 500, cursor: 'pointer', background: 'var(--lf-wood, #111)', color: '#fff' }}
       >
         {state.busy ? 'Đang gửi…' : 'Gửi email thử'}
       </button>

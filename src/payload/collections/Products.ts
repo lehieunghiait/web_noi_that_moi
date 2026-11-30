@@ -44,7 +44,7 @@ export const Products: CollectionConfig = {
   admin: {
     group: { vi: 'Sản phẩm', en: 'Catalog' },
     useAsTitle: 'name',
-    defaultColumns: ['name', 'code', 'price', 'availability', '_status'],
+    defaultColumns: ['featuredImage', 'name', 'code', 'price', 'availability', '_status'],
     listSearchableFields: ['name', 'code'],
     components: { beforeList: ['/payload/components/ProductImportHelp#ProductImportBar'] },
     preview: (doc) => previewUrl(doc?.slug),
