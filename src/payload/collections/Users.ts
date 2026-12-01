@@ -34,6 +34,12 @@ export const Users: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'email', 'phone', 'roles'],
     group: { vi: 'Hệ thống', en: 'System' },
+    // Tạo người dùng xong thì quay về danh sách (mới nhất lên đầu) thay vì ở lại trang chi tiết.
+    components: {
+      edit: {
+        beforeDocumentControls: ['/payload/components/admin/RedirectToListAfterCreate#RedirectToListAfterCreate'],
+      },
+    },
   },
   access: {
     create: canCreate,
