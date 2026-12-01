@@ -23,9 +23,12 @@ import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93
 import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { UserNameCell as UserNameCell_135c795b81639d784016a51e3cc1cb50 } from '../../../payload/components/admin/UserNameCell'
+import { VnDateCell as VnDateCell_a36985dde724612df89abac878415e93 } from '../../../payload/components/admin/VnDateCell'
 import { ProductImportBar as ProductImportBar_d4b7fa36d3e377601789d08cacbdbb97 } from '../../../payload/components/ProductImportHelp'
 import { ProductsListView as ProductsListView_3a223b2f2362bf15ca30d41e8db3ce5a } from '../../../payload/components/products/ProductsListView'
 import { ProductImportHelp as ProductImportHelp_d4b7fa36d3e377601789d08cacbdbb97 } from '../../../payload/components/ProductImportHelp'
+import { ListColumnLabel as ListColumnLabel_b81851b2e93cab76d4cce90606f72c9d } from '../../../payload/components/admin/ListColumnLabel'
 import { EmailPreview as EmailPreview_99fc2e68671d2f4f6830489e491c5016 } from '../../../payload/components/EmailPreview'
 import { EmailStatusCell as EmailStatusCell_505c807d4f25119cf8c968165500bf8d } from '../../../payload/components/EmailStatusCell'
 import { RedirectToListAfterCreate as RedirectToListAfterCreate_3d6431249b874d7e9109dc9e436270f5 } from '../../../payload/components/admin/RedirectToListAfterCreate'
@@ -69,9 +72,12 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/payload/components/admin/UserNameCell#UserNameCell": UserNameCell_135c795b81639d784016a51e3cc1cb50,
+  "/payload/components/admin/VnDateCell#VnDateCell": VnDateCell_a36985dde724612df89abac878415e93,
   "/payload/components/ProductImportHelp#ProductImportBar": ProductImportBar_d4b7fa36d3e377601789d08cacbdbb97,
   "/payload/components/products/ProductsListView#ProductsListView": ProductsListView_3a223b2f2362bf15ca30d41e8db3ce5a,
   "/payload/components/ProductImportHelp#ProductImportHelp": ProductImportHelp_d4b7fa36d3e377601789d08cacbdbb97,
+  "/payload/components/admin/ListColumnLabel#ListColumnLabel": ListColumnLabel_b81851b2e93cab76d4cce90606f72c9d,
   "/payload/components/EmailPreview#EmailPreview": EmailPreview_99fc2e68671d2f4f6830489e491c5016,
   "/payload/components/EmailStatusCell#EmailStatusCell": EmailStatusCell_505c807d4f25119cf8c968165500bf8d,
   "/payload/components/admin/RedirectToListAfterCreate#RedirectToListAfterCreate": RedirectToListAfterCreate_3d6431249b874d7e9109dc9e436270f5,

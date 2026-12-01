@@ -122,7 +122,7 @@ export const Orders: CollectionConfig = {
   admin: {
     useAsTitle: 'orderNumber',
     group: { vi: 'Bán hàng', en: 'Sales' },
-    defaultColumns: ['orderNumber', 'customer.name', 'total', 'paymentStatus', 'status', 'assignedTo', 'createdAt'],
+    defaultColumns: ['orderNumber', 'customer.name', 'total', 'paymentStatus', 'status', 'assignedTo', 'updatedBy', 'createdAt'],
     listSearchableFields: ['orderNumber', 'customer.name', 'customer.phone', 'transferReference'],
   },
   access: {
@@ -154,7 +154,21 @@ export const Orders: CollectionConfig = {
         {
           type: 'row',
           fields: [
-            { name: 'name', type: 'text', required: true, label: { vi: 'Họ tên', en: 'Name' } },
+            {
+              name: 'name',
+              type: 'text',
+              required: true,
+              label: { vi: 'Họ tên', en: 'Name' },
+              admin: {
+                // Tiêu đề cột trong danh sách: "Khách hàng" thay cho "Khách hàng > Họ tên" (form vẫn hiện "Họ tên").
+                components: {
+                  Label: {
+                    path: '/payload/components/admin/ListColumnLabel#ListColumnLabel',
+                    clientProps: { columnLabel: { vi: 'Khách hàng', en: 'Customer' } },
+                  },
+                },
+              },
+            },
             {
               name: 'phone',
               type: 'text',
