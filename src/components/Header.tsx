@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { HOURS, MEGA, NAV, SITE, type Hours, type MegaGroup, type MegaItem, type NavItem, type Site } from '@/data/site';
 import { useBooking } from './Booking';
 import Icon from './Icon';
+import { CartButton } from './cart/MiniCart';
 import OpenStatus from './OpenStatus';
 
 const megaItem = (it: MegaItem, groupHref: string) => (typeof it === 'string' ? { label: it, href: groupHref } : { label: it.label, href: it.href || groupHref });
@@ -53,7 +54,7 @@ export default function Header({ nav: NAV_ITEMS = NAV, mega: MEGA_GROUPS = MEGA,
           <div className="header-actions">
             <Link href="/tim-kiem" className="icon-btn" aria-label="Tìm kiếm sản phẩm"><Icon name="search" /></Link>
             <Link href="/en" hrefLang="en" className="icon-btn desk-only lang" aria-label="Switch to English">EN</Link>
-            <Link href="/gio-hang" className="icon-btn" aria-label="Giỏ hàng"><Icon name="bag" /></Link>
+            <CartButton />
           </div>
         </div>
         {mega && (

@@ -182,6 +182,10 @@ export interface Product {
    */
   price?: number | null;
   salePrice?: number | null;
+  /**
+   * Units available online (products without variants). Empty = unlimited. Web orders deduct automatically.
+   */
+  stock?: number | null;
   material?: string | null;
   shortDescription?: string | null;
   description?: {
@@ -226,6 +230,10 @@ export interface Product {
         salePrice?: number | null;
         image?: (number | null) | Media;
         inStock?: boolean | null;
+        /**
+         * Units of this variant. Empty = unlimited. Web orders deduct automatically.
+         */
+        stock?: number | null;
         id?: string | null;
       }[]
     | null;
@@ -929,6 +937,8 @@ export interface Order {
   status: 'new' | 'processing' | 'delivering' | 'completed' | 'cancelled';
   assignedTo?: (number | null) | User;
   language?: ('vi' | 'en') | null;
+  source?: ('admin' | 'website') | null;
+  checkoutKey?: string | null;
   notes?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -1270,6 +1280,7 @@ export interface ProductsSelect<T extends boolean = true> {
   name?: T;
   price?: T;
   salePrice?: T;
+  stock?: T;
   material?: T;
   shortDescription?: T;
   description?: T;
@@ -1295,6 +1306,7 @@ export interface ProductsSelect<T extends boolean = true> {
         salePrice?: T;
         image?: T;
         inStock?: T;
+        stock?: T;
         id?: T;
       };
   categories?: T;
@@ -1848,6 +1860,8 @@ export interface OrdersSelect<T extends boolean = true> {
   status?: T;
   assignedTo?: T;
   language?: T;
+  source?: T;
+  checkoutKey?: T;
   notes?: T;
   updatedAt?: T;
   createdAt?: T;

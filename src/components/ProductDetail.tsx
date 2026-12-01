@@ -1,7 +1,8 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { priceParts, STATUS_TONE, vnd, type ProductDetailView, type ProductImage, type ProductVariantView } from '@/lib/product';
+import { STATUS_TONE, variantPriceParts, vnd, type ProductDetailView, type ProductImage } from '@/lib/product';
 import { useBooking } from './Booking';
+import AddToCart from './cart/AddToCart';
 import CmsImage, { CameraGlyph } from './CmsImage';
 import Icon from './Icon';
 
@@ -13,13 +14,6 @@ const DIMS: { key: Dim; label: string }[] = [
 ];
 
 type ContactSite = { zalo: string; phone: string; phoneDisplay: string };
-
-/** Giá của biến thể: biến thể có giá riêng → dùng giá đó; không có → kế thừa giá sản phẩm. */
-function variantPrice(p: ProductDetailView, v?: ProductVariantView) {
-  if (v && v.price !== undefined) return priceParts(v.price, v.salePrice);
-  if (v && v.salePrice !== undefined) return priceParts(p.price, v.salePrice);
-  return priceParts(p.price, p.salePrice);
-}
 
 export default function ProductDetail({ p, site }: { p: ProductDetailView; site: ContactSite }) {
   const { open } = useBooking();
@@ -40,7 +34,7 @@ export default function ProductDetail({ p, site }: { p: ProductDetailView; site:
 
   const variant = vi >= 0 ? p.variants[vi] : undefined;
   const code = variant?.code || p.code;
-  const { now, was } = variantPrice(p, variant);
+  const { now, was } = variantPriceParts(p, variant);
 
   const dims = DIMS.map((d) => ({ ...d, values: [...new Set(p.variants.map((v) => v[d.key]).filter((x): x is string => !!x))] })).filter((d) => d.values.length > 0);
 
@@ -120,7 +114,6 @@ export default function ProductDetail({ p, site }: { p: ProductDetailView; site:
             <b>Liên hệ</b>
           )}
         </div>
-        {variant && !variant.inStock && <p className="small pd-note">Phiên bản này tạm hết tại showroom – nhận đặt làm theo yêu cầu.</p>}
 
         {dims.map((d) => (
           <div key={d.key} className="pd-opt">
@@ -140,7 +133,8 @@ export default function ProductDetail({ p, site }: { p: ProductDetailView; site:
         {p.shortDescription && <p className="pd-short">{p.shortDescription}</p>}
 
         <div className="pd-actions">
-          <button type="button" className="btn btn-primary btn-square" onClick={() => open(`${p.name} – ${code}`)}>
+          <AddToCart p={p} variant={variant} image={(variant?.image ?? images[0])?.thumb} />
+          <button type="button" className={`btn ${now !== undefined ? 'btn-ghost' : 'btn-primary'} btn-square`} onClick={() => open(`${p.name} – ${code}`)}>
             Đặt lịch xem tại showroom
           </button>
           <div className="pd-actions-row">

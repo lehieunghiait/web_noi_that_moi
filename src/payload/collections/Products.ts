@@ -11,6 +11,19 @@ const previewUrl = (slug: unknown) =>
 // Giá chỉ admin được tạo/sửa (Sale không đổi giá).
 const priceAccess = { create: adminFieldOnly, update: adminFieldOnly };
 
+// Tồn kho (số lượng). Để trống = không theo dõi số lượng (chỉ dựa vào tình trạng / cờ "Còn hàng").
+// Đơn đặt trên website tự trừ tồn kho trong transaction (xem src/lib/checkout/inventory.ts).
+const stockField = (description: { vi: string; en: string }): Field => ({
+  name: 'stock',
+  type: 'number',
+  min: 0,
+  label: { vi: 'Tồn kho', en: 'Stock' },
+  access: priceAccess,
+  admin: { description, step: 1 },
+  validate: (value: unknown) =>
+    value === null || value === undefined || (Number.isInteger(value) && (value as number) >= 0) || 'Tồn kho phải là số nguyên ≥ 0',
+});
+
 const priceFields = (): Field[] => [
   {
     type: 'row',
@@ -120,6 +133,10 @@ export const Products: CollectionConfig = {
               label: { vi: 'Tên sản phẩm', en: 'Name' },
             },
             ...priceFields(),
+            stockField({
+              vi: 'Số lượng còn bán trên web (sản phẩm không có biến thể). Để trống = không giới hạn. Đơn web tự trừ.',
+              en: 'Units available online (products without variants). Empty = unlimited. Web orders deduct automatically.',
+            }),
             {
               name: 'material',
               type: 'text',
@@ -246,6 +263,10 @@ export const Products: CollectionConfig = {
                   defaultValue: true,
                   label: { vi: 'Còn hàng', en: 'In stock' },
                 },
+                stockField({
+                  vi: 'Số lượng của biến thể này. Để trống = không giới hạn. Đơn web tự trừ.',
+                  en: 'Units of this variant. Empty = unlimited. Web orders deduct automatically.',
+                }),
               ],
             },
           ],
