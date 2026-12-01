@@ -30,6 +30,7 @@ import { EmailSettings } from './payload/globals/EmailSettings';
 import { sendEmailTask } from './payload/email/task';
 import { emailEnv, isMockEmail } from './payload/email/env';
 import { ADMIN_DATE_FORMAT, adminList } from './payload/plugins/adminList';
+import { dashboardEndpoints } from './payload/dashboard/endpoints';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -85,6 +86,8 @@ export default buildConfig({
   },
   collections: [Products, ProductImports, Categories, ProductCollections, Media, Pages, Posts, Leads, Appointments, Orders, EmailLogs, Users, AuditLogs],
   globals: [SiteSettings, Homepage, Navigation, Footer, EmailSettings],
+  // Dashboard admin: /api/dashboard/stats (JSON) và /api/dashboard/export (Excel).
+  endpoints: dashboardEndpoints,
   // Hàng đợi gửi email (Payload Jobs): job được chạy ngay sau mỗi request (next/server `after`);
   // job lỗi được thử lại bởi autoRun (máy chủ chạy liên tục: dev, Docker) hoặc Vercel Cron gọi /api/payload-jobs/run.
   jobs: {
