@@ -1,7 +1,7 @@
 import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, GlobalAfterChangeHook } from 'payload';
 
 // Ghi nhật ký thao tác (ai, lúc nào, sửa gì) vào collection "audit-logs".
-const IGNORE = new Set(['updatedAt', 'createdAt', '_status', 'id']);
+const IGNORE = new Set(['updatedAt', 'createdAt', 'updatedBy', '_status', 'id']);
 
 function diff(prev: Record<string, unknown> | undefined, next: Record<string, unknown>) {
   if (!prev) return undefined;

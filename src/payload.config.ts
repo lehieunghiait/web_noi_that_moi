@@ -29,6 +29,7 @@ import { Homepage } from './payload/globals/Homepage';
 import { EmailSettings } from './payload/globals/EmailSettings';
 import { sendEmailTask } from './payload/email/task';
 import { emailEnv, isMockEmail } from './payload/email/env';
+import { ADMIN_DATE_FORMAT, adminList } from './payload/plugins/adminList';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -55,6 +56,8 @@ export default buildConfig({
     importMap: { baseDir: path.resolve(dirname) },
     // Giao diện "Premium Furniture": chỉ khoá theme sáng (bảng màu kem/nâu gỗ thiết kế cho nền sáng).
     theme: 'light',
+    // Ngày giờ toàn admin (cột danh sách, Ngày tạo / Cập nhật lần cuối): 01/12/2026 10:03:15, giờ Asia/Ho_Chi_Minh.
+    dateFormat: ADMIN_DATE_FORMAT,
     avatar: { Component: '/payload/components/admin/Avatar#Avatar' },
     components: {
       graphics: {
@@ -108,6 +111,7 @@ export default buildConfig({
   sharp,
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
   plugins: [
+    adminList,
     s3Storage({
       enabled: useS3,
       collections: { media: true, 'product-imports': { prefix: 'imports' } },
