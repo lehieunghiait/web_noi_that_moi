@@ -3,6 +3,8 @@ import type { CollectionConfig, Field } from 'payload';
 import { adminFieldOnly, isAdmin, publishedOrLoggedIn } from '../access';
 import { auditAfterChange, auditAfterDelete } from '../hooks/auditLog';
 import { seoGroup, slugField } from '../fields/slug';
+import { productDerivedBeforeChange } from '../hooks/productDerived';
+import { COLORS, MATERIALS, payloadOptions } from '../../lib/catalog/facets';
 
 const SERVER_URL = () => process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000';
 const previewUrl = (slug: unknown) =>
@@ -23,6 +25,25 @@ const stockField = (description: { vi: string; en: string }): Field => ({
   validate: (value: unknown) =>
     value === null || value === undefined || (Number.isInteger(value) && (value as number) >= 0) || 'Tồn kho phải là số nguyên ≥ 0',
 });
+
+// Kích thước có cấu trúc (cm) để lọc theo nhóm kích thước. Chuỗi hiển thị chi tiết vẫn ở "Thông số" / "Kích thước".
+const dimensionFields = (indexLength = false): Field => ({
+  type: 'row',
+  fields: [
+    { name: 'lengthCm', type: 'number', min: 0, index: indexLength, label: { vi: 'Dài (cm)', en: 'Length (cm)' }, admin: { width: '33%', step: 1 } },
+    { name: 'widthCm', type: 'number', min: 0, label: { vi: 'Rộng / sâu (cm)', en: 'Width / depth (cm)' }, admin: { width: '33%', step: 1 } },
+    { name: 'heightCm', type: 'number', min: 0, label: { vi: 'Cao (cm)', en: 'Height (cm)' }, admin: { width: '34%', step: 1 } },
+  ],
+});
+
+// Field tính tự động khi lưu (hook productDerived) → lọc / sắp xếp bằng SQL có index. Ẩn trong form.
+const derivedFields: Field[] = [
+  { name: 'priceMin', type: 'number', index: true, admin: { hidden: true } },
+  { name: 'priceMax', type: 'number', index: true, admin: { hidden: true } },
+  { name: 'hasPrice', type: 'checkbox', index: true, admin: { hidden: true } },
+  { name: 'inStockAny', type: 'checkbox', index: true, admin: { hidden: true } },
+  { name: 'searchText', type: 'text', admin: { hidden: true } },
+];
 
 const priceFields = (): Field[] => [
   {
@@ -116,9 +137,23 @@ export const Products: CollectionConfig = {
       name: 'sortOrder',
       type: 'number',
       defaultValue: 0,
+      index: true,
       label: { vi: 'Thứ tự sắp xếp', en: 'Sort order' },
       admin: { position: 'sidebar' },
     },
+    {
+      name: 'popularity',
+      type: 'number',
+      defaultValue: 0,
+      index: true,
+      label: { vi: 'Đã bán trên web', en: 'Sold online' },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: { vi: 'Tự cộng khi có đơn web; dùng cho sắp xếp "Phổ biến".', en: 'Increments with web orders; used for "Most popular" sorting.' },
+      },
+    },
+    ...derivedFields,
     {
       type: 'tabs',
       tabs: [
@@ -143,6 +178,22 @@ export const Products: CollectionConfig = {
               localized: true,
               label: { vi: 'Chất liệu', en: 'Material' },
             },
+            {
+              name: 'materials',
+              type: 'select',
+              hasMany: true,
+              options: payloadOptions(MATERIALS),
+              label: { vi: 'Chất liệu (bộ lọc)', en: 'Materials (filter)' },
+              admin: { description: { vi: 'Chọn một hoặc nhiều – dùng cho bộ lọc trên website.', en: 'Pick one or more – used by website filters.' } },
+            },
+            {
+              name: 'colors',
+              type: 'select',
+              hasMany: true,
+              options: payloadOptions(COLORS),
+              label: { vi: 'Nhóm màu (bộ lọc)', en: 'Colours (filter)' },
+            },
+            dimensionFields(true),
             {
               name: 'shortDescription',
               type: 'textarea',
@@ -250,6 +301,14 @@ export const Products: CollectionConfig = {
                     { name: 'material', type: 'text', localized: true, label: { vi: 'Chất liệu', en: 'Material' }, admin: { width: '34%' } },
                   ],
                 },
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'materialType', type: 'select', options: payloadOptions(MATERIALS), label: { vi: 'Chất liệu (bộ lọc)', en: 'Material (filter)' }, admin: { width: '50%' } },
+                    { name: 'colorFamily', type: 'select', options: payloadOptions(COLORS), label: { vi: 'Nhóm màu (bộ lọc)', en: 'Colour (filter)' }, admin: { width: '50%' } },
+                  ],
+                },
+                dimensionFields(),
                 ...priceFields(),
                 {
                   name: 'image',
@@ -294,6 +353,12 @@ export const Products: CollectionConfig = {
               relationTo: 'products',
               hasMany: true,
               label: { vi: 'Sản phẩm liên quan', en: 'Related products' },
+              admin: {
+                description: {
+                  vi: 'Hiện ở trang chi tiết theo đúng thứ tự này. Để trống = website tự gợi ý (cùng danh mục, bộ sưu tập, chất liệu, giá gần; bỏ sản phẩm hết hàng).',
+                  en: 'Shown on the product page in this order. Empty = suggested automatically (same category, collection, material, similar price; out-of-stock excluded).',
+                },
+              },
               filterOptions: ({ id }) => (id ? { id: { not_equals: id } } : true),
             },
           ],
@@ -306,6 +371,7 @@ export const Products: CollectionConfig = {
     },
   ],
   hooks: {
+    beforeChange: [productDerivedBeforeChange],
     afterChange: [auditAfterChange],
     afterDelete: [auditAfterDelete],
   },

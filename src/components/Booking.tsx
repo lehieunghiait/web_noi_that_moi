@@ -2,16 +2,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { HOURS, SITE, type Hours, type Site } from '@/data/site';
 import { getOpenStatus } from '@/lib/hours';
+import { useLocale, useT } from './i18n/LocaleProvider';
 import Icon from './Icon';
+import type { Dict } from '@/lib/i18n/dict';
 
 type Ctx = { open: (product?: string) => void };
 const BookingCtx = createContext<Ctx>({ open: () => {} });
 export const useBooking = () => useContext(BookingCtx);
 
 const SLOTS = ['9:00', '10:00', '11:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
-const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-
-function buildDays(hours: Hours) {
+function buildDays(hours: Hours, b: Dict['booking']) {
   const st = getOpenStatus(new Date(), hours);
   const start = hours[st.dow] && st.hour >= (hours[st.dow]!.close - 1) ? 1 : 0;
   const base = new Date();
@@ -21,7 +21,7 @@ function buildDays(hours: Hours) {
     return {
       rel,
       dow: d.getDay(),
-      label: rel === 0 ? 'Hôm nay' : rel === 1 ? 'Ngày mai' : DOW[d.getDay()],
+      label: rel === 0 ? b.today : rel === 1 ? b.tomorrow : b.dow[d.getDay()],
       date: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`,
       iso: d.toISOString().slice(0, 10),
       hourNow: st.hour,
@@ -40,13 +40,16 @@ export function BookingProvider({ children, site = SITE, hours = HOURS }: { chil
   const [done, setDone] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const tt = useT();
+  const b = tt.booking;
+  const locale = useLocale();
 
   const open = useCallback((p?: string) => {
     setProduct(p ?? '');
-    setDays(buildDays(hours));
+    setDays(buildDays(hours, b));
     setDay(0); setSlot(0); setDone(false); setError('');
     setOpen(true);
-  }, [hours]);
+  }, [hours, b]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -62,23 +65,23 @@ export function BookingProvider({ children, site = SITE, hours = HOURS }: { chil
     const close = hours[chosen.dow]?.close ?? 19;
     return SLOTS.filter((t) => parseInt(t, 10) < close && !(chosen.rel === 0 && parseInt(t, 10) <= chosen.hourNow));
   }, [chosen, hours]);
-  const label = chosen ? `${slots[slot] ?? slots[0] ?? ''} ${chosen.rel === 0 ? 'hôm nay' : chosen.rel === 1 ? 'ngày mai' : chosen.date}` : '';
+  const label = chosen ? `${slots[slot] ?? slots[0] ?? ''} ${chosen.rel === 0 ? b.todayLower : chosen.rel === 1 ? b.tomorrowLower : chosen.date}` : '';
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const phone = String(fd.get('phone') || '').trim();
-    if (!/^0\d{9}$/.test(phone.replace(/\s/g, ''))) { setError('Số điện thoại cần đủ 10 số, bắt đầu bằng 0.'); return; }
+    if (!/^0\d{9}$/.test(phone.replace(/\s/g, ''))) { setError(b.phoneError); return; }
     setSending(true); setError('');
     try {
       const res = await fetch('/api/booking', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: fd.get('name'), phone, product: fd.get('product'), date: chosen?.iso, time: slots[slot] }),
+        body: JSON.stringify({ name: fd.get('name'), phone, product: fd.get('product'), date: chosen?.iso, time: slots[slot], locale }),
       });
       if (!res.ok) throw new Error();
       setDone(true);
     } catch {
-      setError('Chưa gửi được lịch. Vui lòng thử lại hoặc gọi ' + site.phoneDisplay + '.');
+      setError(b.sendError(site.phoneDisplay));
     } finally { setSending(false); }
   }
 
@@ -90,15 +93,15 @@ export function BookingProvider({ children, site = SITE, hours = HOURS }: { chil
           <div className="modal" role="dialog" aria-modal="true" aria-labelledby="booking-title" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
               <div>
-                <h2 id="booking-title" className="modal-title">Đặt lịch xem showroom</h2>
+                <h2 id="booking-title" className="modal-title">{b.title}</h2>
                 <p className="muted small">{site.addressShort}</p>
               </div>
-              <button className="icon-btn" aria-label="Đóng" onClick={() => setOpen(false)}><Icon name="close" size={22} /></button>
+              <button className="icon-btn" aria-label={tt.common.close} onClick={() => setOpen(false)}><Icon name="close" size={22} /></button>
             </div>
             {!done ? (
               <form className="modal-body" onSubmit={submit}>
                 <fieldset className="choice-group">
-                  <legend>Ngày</legend>
+                  <legend>{b.day}</legend>
                   <div className="chips scroll-x">
                     {days.map((d, i) => (
                       <button type="button" key={d.iso} aria-pressed={day === i} className="chip-day" onClick={() => { setDay(i); setSlot(0); }}>
@@ -108,7 +111,7 @@ export function BookingProvider({ children, site = SITE, hours = HOURS }: { chil
                   </div>
                 </fieldset>
                 <fieldset className="choice-group">
-                  <legend>Giờ</legend>
+                  <legend>{b.time}</legend>
                   <div className="slot-grid">
                     {slots.map((t, i) => (
                       <button type="button" key={t} aria-pressed={slot === i} className="chip-slot" onClick={() => setSlot(i)}>{t}</button>
@@ -116,19 +119,19 @@ export function BookingProvider({ children, site = SITE, hours = HOURS }: { chil
                   </div>
                 </fieldset>
                 <div className="form-grid">
-                  <label>Họ và tên<input name="name" autoComplete="name" required /></label>
-                  <label>Số điện thoại / Zalo<input name="phone" type="tel" autoComplete="tel" required /></label>
-                  <label className="span-2">Món bạn muốn xem (không bắt buộc)<input name="product" defaultValue={product} placeholder="VD: giường gỗ, tủ sơn màu" /></label>
+                  <label>{b.name}<input name="name" autoComplete="name" required /></label>
+                  <label>{b.phone}<input name="phone" type="tel" autoComplete="tel" required /></label>
+                  <label className="span-2">{b.product}<input name="product" defaultValue={product} placeholder={b.productPh} /></label>
                 </div>
                 {error && <p className="form-error" role="alert">{error}</p>}
-                <button className="btn btn-primary btn-block" disabled={sending || !slots.length}>{sending ? 'Đang gửi…' : `Xác nhận lịch ${label}`}</button>
+                <button className="btn btn-primary btn-block" disabled={sending || !slots.length}>{sending ? b.sending : b.confirm(label)}</button>
               </form>
             ) : (
               <div className="modal-body center">
                 <div className="done-icon"><Icon name="check" size={26} stroke={2.4} /></div>
-                <p className="done-title">Đã đặt lịch {label}</p>
-                <p className="muted">Linh&apos;s sẽ nhắn Zalo xác nhận trong giờ làm việc.</p>
-                <a className="btn btn-ghost" href={site.maps} target="_blank" rel="noopener">Mở chỉ đường Google Maps</a>
+                <p className="done-title">{b.done(label)}</p>
+                <p className="muted">{b.doneNote}</p>
+                <a className="btn btn-ghost" href={site.maps} target="_blank" rel="noopener">{b.openMaps}</a>
               </div>
             )}
           </div>

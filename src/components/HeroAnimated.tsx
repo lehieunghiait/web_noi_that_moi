@@ -1,5 +1,6 @@
 'use client';
-import Link from 'next/link';
+import { useT } from '@/components/i18n/LocaleProvider';
+import Link from '@/components/i18n/Link';
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -17,6 +18,7 @@ const INTERVAL = 5000; // ms mỗi slide
 const isRemote = (src: string) => /^https?:\/\//.test(src);
 
 export default function HeroAnimated({ data = HERO_DEFAULT }: { data?: HeroData }) {
+  const t = useT();
   // Slide nền: placeholder mặc định; CMS có ảnh nền/slide sẽ thay src + alt.
   const SLIDES = data.slides.length ? data.slides : HERO_DEFAULT.slides;
   const [current, setCurrent] = useState(0);
@@ -152,13 +154,13 @@ export default function HeroAnimated({ data = HERO_DEFAULT }: { data?: HeroData 
       <div className="hero-veil" aria-hidden="true" />
 
       {/* Dots */}
-      <div className="hero-dots" aria-label="Chọn ảnh nền">
+      <div className="hero-dots" aria-label={t.home.chooseSlide}>
         {SLIDES.map((_, i) => (
           <button
             key={i}
             className={`hero-dot${i === current ? ' hero-dot-active' : ''}`}
             onClick={() => handleDot(i)}
-            aria-label={`Ảnh ${i + 1}`}
+            aria-label={t.home.slide(i + 1)}
             aria-pressed={i === current}
           />
         ))}
@@ -209,7 +211,7 @@ export default function HeroAnimated({ data = HERO_DEFAULT }: { data?: HeroData 
                   </span>
                 )}
                 <span className="pick-name">{p.name}</span>
-                <span className="muted xsmall">{p.code} · {p.price ? <>Giá từ <b className="pick-price">{p.price}</b></> : 'Liên hệ'}</span>
+                <span className="muted xsmall">{p.code} · {p.price ? <>{t.common.priceFrom} <b className="pick-price">{p.price}</b></> : t.common.contactPrice}</span>
               </Link>
             ))}
           </div>

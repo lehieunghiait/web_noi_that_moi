@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/i18n/Link';
 import { useEffect, useState } from 'react';
 import { formatVnd } from '@/lib/cart/i18n';
 import Icon from '../Icon';

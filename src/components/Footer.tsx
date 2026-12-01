@@ -1,18 +1,21 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/i18n/Link';
 import { FOOTER, HOURS_TEXT, SITE, type FooterData, type Site } from '@/data/site';
+import type { Locale } from '@/lib/i18n/config';
+import { getDict } from '@/lib/i18n/dict';
 import Icon from './Icon';
 
 const SOCIAL_ICON: Record<string, string> = { facebook: 'fb', instagram: 'ig' };
 const SOCIAL_TEXT: Record<string, string> = { zalo: 'Z', tiktok: 'TT', youtube: 'YT', pinterest: 'P' };
 
-type Props = { site?: Site; hoursText?: string; footer?: FooterData };
+type Props = { site?: Site; hoursText?: string; footer?: FooterData; locale?: Locale };
 
-export default function Footer({ site = SITE, hoursText = HOURS_TEXT, footer = FOOTER }: Props) {
+export default function Footer({ site = SITE, hoursText = HOURS_TEXT, footer = FOOTER, locale = 'vi' }: Props) {
+  const t = getDict(locale).footer;
   const year = new Date().getFullYear();
   const legal = footer.copyright
     ? footer.copyright.replace(/\{year\}/g, String(year))
-    : `${site.company} · MST ${site.taxId} · © 2016 – ${year} ${site.name}`;
+    : `${site.company} · ${t.taxId} ${site.taxId} · © 2016 – ${year} ${site.name}`;
   return (
     <footer className="footer">
       <div className="wrap footer-grid">
@@ -31,15 +34,15 @@ export default function Footer({ site = SITE, hoursText = HOURS_TEXT, footer = F
           <nav key={c.title} aria-label={c.ariaLabel ?? c.title}><p className="footer-h">{c.title}</p>{c.links.map((l) => <Link key={l.href} href={l.href}>{l.label}</Link>)}</nav>
         ))}
         <div>
-          <p className="footer-h">Showroom</p>
-          <address>{site.address}<br />{hoursText}<br /><a href={`tel:${site.phone}`}><b>{site.phoneDisplay}</b></a> (gọi, Zalo)<br /><a href={`mailto:${site.email}`}>{site.email}</a></address>
-          <a href={site.maps} target="_blank" rel="noopener" className="link-more">Chỉ đường</a>
+          <p className="footer-h">{t.showroom}</p>
+          <address>{site.address}<br />{hoursText}<br /><a href={`tel:${site.phone}`}><b>{site.phoneDisplay}</b></a> {t.callZalo}<br /><a href={`mailto:${site.email}`}>{site.email}</a></address>
+          <a href={site.maps} target="_blank" rel="noopener" className="link-more">{t.directions}</a>
         </div>
       </div>
       <div className="footer-legal">
         <div className="wrap footer-legal-in">
           <span>{legal}</span>
-          <span className="placeholder-box">Logo Đã thông báo Bộ Công Thương</span>
+          <span className="placeholder-box">{t.registered}</span>
         </div>
       </div>
     </footer>

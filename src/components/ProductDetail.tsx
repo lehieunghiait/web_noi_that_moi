@@ -1,22 +1,24 @@
 'use client';
 import { useMemo, useState } from 'react';
+import { statusText } from '@/lib/i18n/dict';
 import { STATUS_TONE, variantPriceParts, vnd, type ProductDetailView, type ProductImage } from '@/lib/product';
+import { useLocale, useT } from './i18n/LocaleProvider';
+import WishlistHeart from './wishlist/WishlistHeart';
 import { useBooking } from './Booking';
 import AddToCart from './cart/AddToCart';
 import CmsImage, { CameraGlyph } from './CmsImage';
 import Icon from './Icon';
 
 type Dim = 'size' | 'color' | 'material';
-const DIMS: { key: Dim; label: string }[] = [
-  { key: 'size', label: 'Kích thước' },
-  { key: 'color', label: 'Màu sắc' },
-  { key: 'material', label: 'Chất liệu' },
-];
+const DIMS: { key: Dim }[] = [{ key: 'size' }, { key: 'color' }, { key: 'material' }];
 
 type ContactSite = { zalo: string; phone: string; phoneDisplay: string };
 
 export default function ProductDetail({ p, site }: { p: ProductDetailView; site: ContactSite }) {
   const { open } = useBooking();
+  const locale = useLocale();
+  const t = useT();
+  const tp = t.product;
   const [vi, setVi] = useState<number>(p.variants.length ? Math.max(0, p.variants.findIndex((v) => v.inStock)) : -1);
 
   // Ảnh: ảnh đại diện + bộ ảnh + ảnh riêng của biến thể (không trùng).
@@ -36,7 +38,7 @@ export default function ProductDetail({ p, site }: { p: ProductDetailView; site:
   const code = variant?.code || p.code;
   const { now, was } = variantPriceParts(p, variant);
 
-  const dims = DIMS.map((d) => ({ ...d, values: [...new Set(p.variants.map((v) => v[d.key]).filter((x): x is string => !!x))] })).filter((d) => d.values.length > 0);
+  const dims = DIMS.map((d) => ({ ...d, label: tp[d.key], values: [...new Set(p.variants.map((v) => v[d.key]).filter((x): x is string => !!x))] })).filter((d) => d.values.length > 0);
 
   const choose = (dim: Dim, value: string) => {
     const cur = variant;
@@ -70,8 +72,8 @@ export default function ProductDetail({ p, site }: { p: ProductDetailView; site:
           )}
           {images.length > 1 && (
             <>
-              <button type="button" className="pd-nav pd-nav-prev" onClick={() => step(-1)} aria-label="Ảnh trước"><Icon name="left" size={18} stroke={2} /></button>
-              <button type="button" className="pd-nav pd-nav-next" onClick={() => step(1)} aria-label="Ảnh tiếp theo"><Icon name="right" size={18} stroke={2} /></button>
+              <button type="button" className="pd-nav pd-nav-prev" onClick={() => step(-1)} aria-label={tp.prevImage}><Icon name="left" size={18} stroke={2} /></button>
+              <button type="button" className="pd-nav pd-nav-next" onClick={() => step(1)} aria-label={tp.nextImage}><Icon name="right" size={18} stroke={2} /></button>
               <span className="pd-count xsmall">{ii + 1} / {images.length}</span>
             </>
           )}
@@ -85,7 +87,7 @@ export default function ProductDetail({ p, site }: { p: ProductDetailView; site:
                 role="listitem"
                 className="pd-thumb"
                 aria-current={i === ii}
-                aria-label={`Xem ảnh ${i + 1}`}
+                aria-label={tp.viewImage(i + 1)}
                 onClick={() => setIi(i)}
               >
                 <CmsImage src={im.thumb} alt="" sizes="84px" />
@@ -97,10 +99,13 @@ export default function ProductDetail({ p, site }: { p: ProductDetailView; site:
 
       <div className="pd-info">
         <div className="pd-meta">
-          <span className={`tag ${STATUS_TONE[p.status]}`}>{p.status}</span>
-          <span className="muted small">Mã <b className="pd-code">{code}</b></span>
+          <span className={`tag ${STATUS_TONE[p.status]}`}>{statusText(p.status, locale)}</span>
+          <span className="muted small">{t.common.code} <b className="pd-code">{code}</b></span>
         </div>
-        <h1 className="h2 pd-title">{p.name}</h1>
+        <div className="pd-title-row">
+          <h1 className="h2 pd-title">{p.name}</h1>
+          <WishlistHeart id={p.id} name={p.name} className="pd-heart" />
+        </div>
         {p.material && <p className="muted pd-material">{variant?.material || p.material}</p>}
 
         <div className="pd-price" aria-live="polite">
@@ -111,7 +116,7 @@ export default function ProductDetail({ p, site }: { p: ProductDetailView; site:
               {was !== undefined && <span className="tag tag-terra pd-sale">-{Math.round((1 - now / was) * 100)}%</span>}
             </>
           ) : (
-            <b>Liên hệ</b>
+            <b>{t.common.contactPrice}</b>
           )}
         </div>
 
@@ -135,18 +140,16 @@ export default function ProductDetail({ p, site }: { p: ProductDetailView; site:
         <div className="pd-actions">
           <AddToCart p={p} variant={variant} image={(variant?.image ?? images[0])?.thumb} />
           <button type="button" className={`btn ${now !== undefined ? 'btn-ghost' : 'btn-primary'} btn-square`} onClick={() => open(`${p.name} – ${code}`)}>
-            Đặt lịch xem tại showroom
+            {tp.bookVisit}
           </button>
           <div className="pd-actions-row">
-            <a className="btn btn-ghost btn-sm" href={site.zalo} target="_blank" rel="noopener">Chat Zalo</a>
+            <a className="btn btn-ghost btn-sm" href={site.zalo} target="_blank" rel="noopener">{t.fab.zalo}</a>
             <a className="btn btn-ghost btn-sm" href={`tel:${site.phone}`}><Icon name="phone" size={16} /> {site.phoneDisplay}</a>
           </div>
         </div>
 
         <ul className="pd-perks small">
-          <li><Icon name="check" size={16} /> Gỗ tự nhiên, ghi rõ chủng loại gỗ</li>
-          <li><Icon name="check" size={16} /> Nhận đặt làm theo kích thước & màu gỗ (3–5 tuần)</li>
-          <li><Icon name="check" size={16} /> Miễn phí giao & lắp đặt Quận 2, Thủ Đức</li>
+          {tp.perks.map((perk) => <li key={perk}><Icon name="check" size={16} /> {perk}</li>)}
         </ul>
       </div>
     </div>

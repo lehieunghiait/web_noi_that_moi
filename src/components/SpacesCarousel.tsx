@@ -1,5 +1,6 @@
 'use client';
-import Link from 'next/link';
+import { useT } from '@/components/i18n/LocaleProvider';
+import Link from '@/components/i18n/Link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { SPACES, type SpaceItem } from '@/data/home';
@@ -10,6 +11,7 @@ const GAP = 20;
 const AUTO_SPEED = 0.4; // px/frame
 
 export default function SpacesCarousel({ items = SPACES }: { items?: SpaceItem[] }) {
+  const t = useT();
   const trackRef = useRef<HTMLDivElement>(null);
   const tickerFnRef = useRef<((time: number, deltaTime: number, frame: number) => void) | null>(null);
   const pausedRef = useRef(false);
@@ -85,7 +87,7 @@ export default function SpacesCarousel({ items = SPACES }: { items?: SpaceItem[]
         className="sc-btn sc-btn-prev"
         onClick={() => move('prev')}
         disabled={!canPrev}
-        aria-label="Xem không gian trước"
+        aria-label={t.home.prevSpace}
       >
         <Icon name="left" size={18} stroke={2} />
       </button>
@@ -100,7 +102,7 @@ export default function SpacesCarousel({ items = SPACES }: { items?: SpaceItem[]
             ) : (
               <span className="sc-img space-img-empty">
                 <CameraGlyph size={30} />
-                <span className="space-img-label">Ảnh sắp cập nhật</span>
+                <span className="space-img-label">{t.common.imageComing}</span>
               </span>
             )}
             <span className="sc-name card-title">{s.name}</span>
@@ -112,7 +114,7 @@ export default function SpacesCarousel({ items = SPACES }: { items?: SpaceItem[]
         className="sc-btn sc-btn-next"
         onClick={() => move('next')}
         disabled={!canNext}
-        aria-label="Xem không gian tiếp theo"
+        aria-label={t.home.nextSpace}
       >
         <Icon name="right" size={18} stroke={2} />
       </button>

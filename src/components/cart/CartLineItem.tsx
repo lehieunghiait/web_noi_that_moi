@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/i18n/Link';
 import type { CartLine } from '@/lib/cart/cart';
 import { formatVnd } from '@/lib/cart/i18n';
 import CmsImage, { CameraGlyph } from '../CmsImage';

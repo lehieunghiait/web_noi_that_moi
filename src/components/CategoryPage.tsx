@@ -1,51 +1,56 @@
-// Server components: trang danh mục (phòng) và danh mục con, lấy sản phẩm từ CMS.
+// Server components: trang danh mục (phòng) và danh mục con, sản phẩm lọc qua Payload (xem ProductListing).
 import type { Metadata } from 'next';
-import { draftMode } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { MEGA, slug as toSlug } from '@/data/site';
-import { getCategoryBySlug, getProductCardsByCategory } from '@/lib/catalog';
+import { getCategoryBySlug } from '@/lib/catalog';
+import type { Locale } from '@/lib/i18n/config';
+import { getDict } from '@/lib/i18n/dict';
+import { pageMetadata } from '@/lib/i18n/page';
+import { ROOMS, type RoomSlug } from '@/lib/i18n/rooms';
 import ProductListing from './ProductListing';
 
-const roomTitle = (room: string) => MEGA.find((m) => m.href === `/${room}`)?.title;
+export function roomMetadata(slug: RoomSlug, locale: Locale): Metadata {
+  const r = ROOMS[slug][locale];
+  return pageMetadata(locale, `/${slug}`, { title: r.metaTitle, description: r.description, ogTitle: r.ogTitle, ogDescription: r.ogDescription });
+}
 
-/** Trang phòng: sản phẩm thuộc danh mục `slug` và các danh mục con; chip lọc theo danh mục con. */
-export async function RoomListing({ slug, kicker, kickerClass, title, intro }: { slug: string; kicker: string; kickerClass?: string; title: string; intro?: string }) {
-  const { isEnabled: draft } = await draftMode();
-  const [items, cat] = await Promise.all([getProductCardsByCategory(slug, draft), getCategoryBySlug([slug])]);
-  const groups = cat?.children.map((c) => ({ slug: c.slug, title: c.title })) ?? [];
-  return <ProductListing kicker={kicker} kickerClass={kickerClass} title={title} intro={intro ?? cat?.category.description} items={items} groups={groups} />;
+/** Trang phòng: sản phẩm thuộc danh mục `slug` và các danh mục con; bộ lọc danh mục = danh mục con. */
+export async function RoomListing({ slug, locale }: { slug: RoomSlug; locale: Locale }) {
+  const r = ROOMS[slug][locale];
+  const cat = await getCategoryBySlug([slug], locale);
+  return <ProductListing locale={locale} kicker={r.kicker} kickerClass={r.kickerClass} title={r.title} intro={cat?.category.description} scope={slug} />;
 }
 
 /** Danh mục con có thể mang slug "x" hoặc "<phòng>-x" (seed thêm tiền tố khi trùng). */
-async function findSub(room: string, sub: string) {
+async function findSub(room: string, sub: string, locale: Locale) {
   const sl = toSlug(decodeURIComponent(sub));
-  const found = await getCategoryBySlug([sl, `${room}-${sl}`]);
+  const found = await getCategoryBySlug([sl, `${room}-${sl}`], locale);
   if (!found || found.parent?.slug !== room) return null;
   return found;
 }
 
-export async function subCategoryMetadata(room: string, sub: string): Promise<Metadata> {
-  const found = await findSub(room, sub);
+const roomTitle = (room: string, locale: Locale) => ROOMS[room as RoomSlug]?.[locale].title ?? MEGA.find((m) => m.href === `/${room}`)?.title;
+
+export async function subCategoryMetadata(room: string, sub: string, locale: Locale): Promise<Metadata> {
+  const found = await findSub(room, sub, locale);
   if (!found) return {};
   const { category } = found;
-  const title = (category.seo?.title as string) || `${category.title} – ${roomTitle(room) ?? ''}`.replace(/ – $/, '');
-  const description = (category.seo?.description as string) || category.description || `${category.title} gỗ tự nhiên phong cách Đông Dương – có sẵn và đặt làm tại showroom Thảo Điền, Quận 2.`;
-  return { title, description, alternates: { canonical: `/${room}/${sub}` }, openGraph: { title, description, ...(category.image ? { images: [category.image] } : {}) } };
+  const title = (category.seo?.title as string) || `${category.title} – ${found.parent?.title ?? roomTitle(room, locale) ?? ''}`.replace(/ – $/, '');
+  const description = (category.seo?.description as string) || category.description || getDict(locale).listing.subMetaFallback(category.title);
+  return pageMetadata(locale, `/${room}/${sub}`, { title, description, ...(category.image ? { images: [category.image] } : {}) });
 }
 
-export async function SubCategoryListing({ room, sub }: { room: string; sub: string }) {
-  const found = await findSub(room, sub);
+export async function SubCategoryListing({ room, sub, locale }: { room: string; sub: string; locale: Locale }) {
+  const found = await findSub(room, sub, locale);
   if (!found) notFound();
-  const { isEnabled: draft } = await draftMode();
-  const items = await getProductCardsByCategory(found.category.slug, draft);
-  const parentTitle = found.parent?.title ?? roomTitle(room) ?? room;
+  const parentTitle = found.parent?.title ?? roomTitle(room, locale) ?? room;
   return (
     <ProductListing
+      locale={locale}
       kicker={parentTitle}
       title={found.category.title}
       intro={found.category.description}
-      items={items}
-      groups={found.children.map((c) => ({ slug: c.slug, title: c.title }))}
+      scope={found.category.slug}
       crumbs={[{ label: parentTitle, href: `/${room}` }]}
     />
   );

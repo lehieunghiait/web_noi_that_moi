@@ -1,0 +1,160 @@
+// Trạng thái bộ lọc / sắp xếp sản phẩm ⇄ URL query ⇄ điều kiện truy vấn Payload (where + sort).
+// Thuần TypeScript (không import Payload) để test được và dùng chung client / server.
+import { COLOR_VALUES, MATERIAL_VALUES, SIZE_GROUPS, SIZE_VALUES, normalizeSearch } from './facets';
+
+export const SORTS = ['recommended', 'newest', 'price-asc', 'price-desc', 'popular'] as const;
+export type SortKey = (typeof SORTS)[number];
+export const DEFAULT_SORT: SortKey = 'recommended';
+export const PAGE_SIZE = 24;
+export const MAX_PAGE = 20;
+
+export type Filters = {
+  q: string;
+  /** Slug danh mục (lọc trong phạm vi trang hiện tại). */
+  cats: string[];
+  materials: string[];
+  colors: string[];
+  sizes: string[];
+  priceMin?: number;
+  priceMax?: number;
+  inStock: boolean;
+  sort: SortKey;
+  /** Số trang đã tải (nút "Xem thêm" tăng dần). */
+  page: number;
+};
+
+export const EMPTY_FILTERS: Filters = { q: '', cats: [], materials: [], colors: [], sizes: [], inStock: false, sort: DEFAULT_SORT, page: 1 };
+
+type ParamSource = URLSearchParams | Record<string, string | string[] | undefined>;
+
+const get = (src: ParamSource, key: string): string | undefined => {
+  if (src instanceof URLSearchParams) return src.get(key) ?? undefined;
+  const v = src[key];
+  return Array.isArray(v) ? v[0] : v;
+};
+
+const list = (raw: string | undefined, allowed?: readonly string[], max = 20) =>
+  [...new Set((raw ?? '').split(',').map((s) => s.trim()).filter(Boolean))]
+    .filter((v) => !allowed || allowed.includes(v))
+    .filter((v) => /^[a-z0-9-]{1,80}$/.test(v))
+    .slice(0, max);
+
+const money = (raw: string | undefined): number | undefined => {
+  if (!raw) return undefined;
+  const n = Number(raw.replace(/[^\d]/g, ''));
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 10_000_000_000) : undefined;
+};
+
+/** URL query → Filters (giá trị lạ bị bỏ qua, không bao giờ ném lỗi). */
+export function parseFilters(src: ParamSource): Filters {
+  const sortRaw = get(src, 'sort');
+  const sort = (SORTS as readonly string[]).includes(sortRaw ?? '') ? (sortRaw as SortKey) : DEFAULT_SORT;
+  let priceMin = money(get(src, 'min'));
+  let priceMax = money(get(src, 'max'));
+  if (priceMin !== undefined && priceMax !== undefined && priceMin > priceMax) [priceMin, priceMax] = [priceMax, priceMin];
+  const page = Math.min(Math.max(1, Math.floor(Number(get(src, 'page')) || 1)), MAX_PAGE);
+  return {
+    q: (get(src, 'q') ?? '').trim().slice(0, 100),
+    cats: list(get(src, 'cat')),
+    materials: list(get(src, 'mat'), MATERIAL_VALUES),
+    colors: list(get(src, 'color'), COLOR_VALUES),
+    sizes: list(get(src, 'size'), SIZE_VALUES),
+    priceMin,
+    priceMax,
+    inStock: get(src, 'stock') === '1',
+    sort,
+    page,
+  };
+}
+
+/** Filters → query string ổn định (thứ tự cố định, bỏ giá trị mặc định) để chia sẻ link / back-forward. */
+export function serializeFilters(f: Filters): string {
+  const p = new URLSearchParams();
+  if (f.q) p.set('q', f.q);
+  if (f.cats.length) p.set('cat', f.cats.join(','));
+  if (f.materials.length) p.set('mat', f.materials.join(','));
+  if (f.colors.length) p.set('color', f.colors.join(','));
+  if (f.sizes.length) p.set('size', f.sizes.join(','));
+  if (f.priceMin !== undefined) p.set('min', String(f.priceMin));
+  if (f.priceMax !== undefined) p.set('max', String(f.priceMax));
+  if (f.inStock) p.set('stock', '1');
+  if (f.sort !== DEFAULT_SORT) p.set('sort', f.sort);
+  if (f.page > 1) p.set('page', String(f.page));
+  return p.toString();
+}
+
+/** Số bộ lọc đang bật (không tính từ khoá, sắp xếp, trang). */
+export const activeFilterCount = (f: Filters) =>
+  f.cats.length + f.materials.length + f.colors.length + f.sizes.length + (f.priceMin !== undefined || f.priceMax !== undefined ? 1 : 0) + (f.inStock ? 1 : 0);
+
+export const isDefaultQuery = (f: Filters) => serializeFilters({ ...f, page: 1 }) === '';
+
+// ---------------------------------------------------------------------------
+// Payload query
+// ---------------------------------------------------------------------------
+
+export type Where = Record<string, unknown>;
+
+export type QueryScope = {
+  /** Id danh mục phạm vi trang (đã gồm danh mục con). Rỗng/undefined = toàn bộ sản phẩm. */
+  scopeCategoryIds?: (string | number)[];
+  /** slug → id các danh mục (đã gồm danh mục con) cho bộ lọc "Danh mục". */
+  categoryIdsBySlug?: Record<string, (string | number)[]>;
+  /** Chỉ sản phẩm đã xuất bản (mặc định true). */
+  publishedOnly?: boolean;
+};
+
+const lengthRange = (field: string, min: number, max: number | undefined): Where => ({
+  and: [{ [field]: { greater_than_equal: min } }, ...(max !== undefined ? [{ [field]: { less_than: max } }] : [])],
+});
+
+/** Filters → điều kiện `where` cho payload.find({ collection: 'products' }). */
+export function buildProductWhere(f: Filters, scope: QueryScope = {}): Where {
+  const and: Where[] = [];
+  if (scope.publishedOnly !== false) and.push({ _status: { equals: 'published' } });
+
+  if (scope.scopeCategoryIds) and.push({ categories: { in: scope.scopeCategoryIds.length ? scope.scopeCategoryIds : [-1] } });
+
+  const q = normalizeSearch(f.q);
+  // Mỗi từ phải khớp ĐẦU một từ trong searchText (lưu dạng " ban an chan xeo ...") → gõ không dấu,
+  // sai thứ tự từ, gõ dở ("ban a") vẫn khớp; "an" không khớp giữa chữ "ban".
+  if (q) for (const w of q.split(' ').slice(0, 8)) and.push({ searchText: { contains: ` ${w}` } });
+
+  if (f.cats.length) {
+    const ids = f.cats.flatMap((slug) => scope.categoryIdsBySlug?.[slug] ?? []);
+    and.push({ categories: { in: ids.length ? [...new Set(ids)] : [-1] } });
+  }
+
+  if (f.materials.length) and.push({ or: [{ materials: { in: f.materials } }, { 'variants.materialType': { in: f.materials } }] });
+  if (f.colors.length) and.push({ or: [{ colors: { in: f.colors } }, { 'variants.colorFamily': { in: f.colors } }] });
+
+  if (f.sizes.length) {
+    const groups = SIZE_GROUPS.filter((g) => f.sizes.includes(g.value));
+    and.push({
+      or: groups.flatMap((g) => [lengthRange('lengthCm', g.min, g.max), lengthRange('variants.lengthCm', g.min, g.max)]),
+    });
+  }
+
+  if (f.priceMin !== undefined) and.push({ priceMax: { greater_than_equal: f.priceMin } });
+  if (f.priceMax !== undefined) and.push({ priceMin: { less_than_equal: f.priceMax } });
+
+  if (f.inStock) and.push({ inStockAny: { equals: true } }, { availability: { in: ['in-stock', 'new'] } });
+
+  return and.length === 1 ? and[0] : { and };
+}
+
+/** Sắp xếp Payload (nhiều cột). Sản phẩm "Liên hệ" (chưa có giá) luôn đứng sau khi sắp theo giá. */
+export function productSort(sort: SortKey): string[] {
+  switch (sort) {
+    case 'newest':
+      return ['-createdAt'];
+    case 'price-asc':
+      return ['-hasPrice', 'priceMin', 'sortOrder'];
+    case 'price-desc':
+      return ['-hasPrice', '-priceMin', 'sortOrder'];
+    case 'popular':
+      return ['-popularity', '-featured', 'sortOrder'];
+    default:
+      return ['sortOrder', '-createdAt'];
+  }
+}

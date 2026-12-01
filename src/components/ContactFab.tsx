@@ -2,11 +2,13 @@
 import { useRef, useState } from 'react';
 import { SITE, type Site } from '@/data/site';
 import { useBooking } from './Booking';
+import { useT } from './i18n/LocaleProvider';
 import Icon from './Icon';
 
 export default function ContactFab({ site = SITE }: { site?: Pick<Site, 'zalo' | 'phone' | 'phoneDisplay'> }) {
   const [open, setOpen] = useState(false);
   const booking = useBooking();
+  const f = useT().fab;
   const fabRef = useRef<HTMLDivElement>(null);
 
   return (
@@ -14,7 +16,7 @@ export default function ContactFab({ site = SITE }: { site?: Pick<Site, 'zalo' |
       {/* Menu – dùng visibility+opacity thay vì conditional render để tránh layout jump */}
       <div className={`fab-menu${open ? ' fab-menu-open' : ''}`} aria-hidden={!open}>
         <a className="fab-item" href={site.zalo} target="_blank" rel="noopener noreferrer">
-          Chat Zalo
+          {f.zalo}
           <span className="fab-dot zalo" aria-hidden="true">Z</span>
         </a>
         <a className="fab-item" href={`tel:${site.phone}`}>
@@ -25,7 +27,7 @@ export default function ContactFab({ site = SITE }: { site?: Pick<Site, 'zalo' |
           className="fab-item"
           onClick={() => { setOpen(false); booking.open(); }}
         >
-          Đặt lịch xem showroom
+          {f.book}
           <span className="fab-dot accent" aria-hidden="true"><Icon name="calendar" size={18} /></span>
         </button>
       </div>
@@ -33,12 +35,12 @@ export default function ContactFab({ site = SITE }: { site?: Pick<Site, 'zalo' |
       <button
         className="fab-main fab-main-contact"
         aria-expanded={open}
-        aria-label={open ? 'Đóng liên hệ nhanh' : 'Liên hệ nhanh: Zalo, gọi, đặt lịch'}
+        aria-label={open ? f.close : f.open}
         onClick={() => setOpen(!open)}
       >
         {open
           ? <Icon name="close" size={22} stroke={2} />
-          : <><Icon name="phone" size={20} /><span className="fab-main-label">Liên hệ</span></>
+          : <><Icon name="phone" size={20} /><span className="fab-main-label">{f.label}</span></>
         }
       </button>
     </div>

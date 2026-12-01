@@ -5,6 +5,7 @@
 import ExcelJS from 'exceljs';
 import type { Payload, TypedUser } from 'payload';
 import { slug as toSlug } from '../../data/site';
+import { COLORS, MATERIALS, type FacetOption } from '../../lib/catalog/facets';
 
 export const SHEET_NAME = 'SanPham';
 export const MAX_ROWS = 2000;
@@ -16,6 +17,11 @@ type ColumnKey =
   | 'price'
   | 'salePrice'
   | 'material'
+  | 'materials'
+  | 'colors'
+  | 'lengthCm'
+  | 'widthCm'
+  | 'heightCm'
   | 'shortDescription'
   | 'categories'
   | 'collections'
@@ -36,6 +42,11 @@ export const COLUMNS: Column[] = [
   { key: 'price', header: 'Giá (VNĐ)', width: 16, note: 'Số, VD 12500000 hoặc 12.500.000. Trống khi tạo mới = "Liên hệ".', example: '12500000' },
   { key: 'salePrice', header: 'Giá khuyến mãi (VNĐ)', width: 18, note: 'Số, không bắt buộc.', example: '' },
   { key: 'material', header: 'Chất liệu', width: 20, note: 'Không bắt buộc.', example: 'Gỗ sồi tự nhiên' },
+  { key: 'materials', header: 'Nhóm chất liệu (bộ lọc)', width: 24, note: 'Giá trị trong cột "Nhóm chất liệu" của sheet DanhMuc, cách nhau dấu phẩy. Dùng cho bộ lọc trên web.', example: 'Gỗ sồi, Vải bọc' },
+  { key: 'colors', header: 'Nhóm màu (bộ lọc)', width: 22, note: 'Giá trị trong cột "Nhóm màu" của sheet DanhMuc, cách nhau dấu phẩy.', example: 'Màu gỗ tự nhiên' },
+  { key: 'lengthCm', header: 'Dài (cm)', width: 10, note: 'Số (cm). Dùng cho bộ lọc kích thước.', example: '45' },
+  { key: 'widthCm', header: 'Rộng (cm)', width: 10, note: 'Số (cm), chiều rộng / sâu.', example: '52' },
+  { key: 'heightCm', header: 'Cao (cm)', width: 10, note: 'Số (cm).', example: '80' },
   { key: 'shortDescription', header: 'Mô tả ngắn', width: 40, note: 'Không bắt buộc.', example: 'Ghế ăn tựa lưng cong, đệm vải.' },
   { key: 'categories', header: 'Danh mục', width: 22, note: 'Slug hoặc tên danh mục ĐÃ CÓ (xem sheet DanhMuc). Nhiều giá trị cách nhau dấu phẩy.', example: 'phong-an' },
   { key: 'collections', header: 'Bộ sưu tập', width: 22, note: 'Slug hoặc tên bộ sưu tập đã có, cách nhau dấu phẩy.', example: '' },
@@ -140,6 +151,9 @@ export async function buildTemplate(payload: Payload): Promise<Buffer> {
     { header: 'Tên bộ sưu tập', key: 'colTitle', width: 30 },
     { header: '', key: 'gap2', width: 4 },
     { header: 'Tình trạng', key: 'avail', width: 16 },
+    { header: '', key: 'gap3', width: 4 },
+    { header: 'Nhóm chất liệu', key: 'mat', width: 24 },
+    { header: 'Nhóm màu', key: 'color', width: 22 },
   ];
   ref.getRow(1).font = { bold: true };
   const [cats, cols] = await Promise.all([
@@ -147,11 +161,11 @@ export async function buildTemplate(payload: Payload): Promise<Buffer> {
     payload.find({ collection: 'product-collections', pagination: false, depth: 0, locale: 'vi', overrideAccess: true, sort: 'title' }),
   ]);
   const avail = ['Có sẵn', 'Mới về', 'Đặt làm'];
-  const n = Math.max(cats.docs.length, cols.docs.length, avail.length);
+  const n = Math.max(cats.docs.length, cols.docs.length, avail.length, MATERIALS.length, COLORS.length);
   for (let i = 0; i < n; i++) {
     const c: any = cats.docs[i];
     const p: any = cols.docs[i];
-    ref.addRow({ catSlug: c?.slug, catTitle: c?.title, colSlug: p?.slug, colTitle: p?.title, avail: avail[i] });
+    ref.addRow({ catSlug: c?.slug, catTitle: c?.title, colSlug: p?.slug, colTitle: p?.title, avail: avail[i], mat: MATERIALS[i]?.vi, color: COLORS[i]?.vi });
   }
 
   const out = await wb.xlsx.writeBuffer();
@@ -274,6 +288,28 @@ function parseSpecs(s?: string) {
     });
 }
 
+/** Nhóm chất liệu / màu: nhận nhãn tiếng Việt, tiếng Anh hoặc mã (go-soi), không phân biệt dấu. */
+function parseFacets(s: string | undefined, options: readonly FacetOption[], label: string): string[] | undefined {
+  if (!s) return undefined;
+  return [
+    ...new Set(
+      splitList(s).map((x) => {
+        const k = norm(x);
+        const o = options.find((opt) => norm(opt.vi) === k || norm(opt.en) === k || opt.value === k.replace(/\s+/g, '-'));
+        if (!o) throw new Error(`${label} "${x}" không hợp lệ (xem sheet DanhMuc).`);
+        return o.value;
+      }),
+    ),
+  ];
+}
+
+function parseCm(s: string | undefined, label: string): number | undefined {
+  if (!s) return undefined;
+  const n = Number(s.replace(/cm$/i, '').replace(',', '.').trim());
+  if (!Number.isFinite(n) || n < 0) throw new Error(`${label} "${s}" không phải số cm hợp lệ.`);
+  return Math.round(n);
+}
+
 const errMessage = (e: unknown): string => {
   const err = e as any;
   const fieldErrors: any[] = err?.data?.errors ?? [];
@@ -371,6 +407,14 @@ export async function runProductImport(payload: Payload, buffer: Buffer, opts: I
         throw new Error('Giá khuyến mãi lớn hơn giá gốc.');
       }
       if (v.material) data.material = v.material;
+      const materials = parseFacets(v.materials, MATERIALS, 'Nhóm chất liệu');
+      if (materials) data.materials = materials;
+      const colors = parseFacets(v.colors, COLORS, 'Nhóm màu');
+      if (colors) data.colors = colors;
+      for (const [k, lbl] of [['lengthCm', 'Dài'], ['widthCm', 'Rộng'], ['heightCm', 'Cao']] as const) {
+        const cm = parseCm(v[k], lbl);
+        if (cm !== undefined) data[k] = cm;
+      }
       if (v.shortDescription) data.shortDescription = v.shortDescription;
       if (v.videoUrl) data.videoUrl = v.videoUrl;
       if (v.availability) {

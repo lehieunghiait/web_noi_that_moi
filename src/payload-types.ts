@@ -176,6 +176,15 @@ export interface Product {
   availability: 'in-stock' | 'new' | 'made-to-order';
   featured?: boolean | null;
   sortOrder?: number | null;
+  /**
+   * Increments with web orders; used for "Most popular" sorting.
+   */
+  popularity?: number | null;
+  priceMin?: number | null;
+  priceMax?: number | null;
+  hasPrice?: boolean | null;
+  inStockAny?: boolean | null;
+  searchText?: string | null;
   name: string;
   /**
    * Empty = "Contact us"
@@ -187,6 +196,47 @@ export interface Product {
    */
   stock?: number | null;
   material?: string | null;
+  /**
+   * Pick one or more – used by website filters.
+   */
+  materials?:
+    | (
+        | 'go-go-do'
+        | 'go-cam-xe'
+        | 'go-huong'
+        | 'go-oc-cho'
+        | 'go-soi'
+        | 'go-teak'
+        | 'go-thong'
+        | 'go-tu-nhien-khac'
+        | 'may-tre'
+        | 'vai'
+        | 'nhung'
+        | 'da'
+        | 'gom-su'
+        | 'kim-loai'
+        | 'da-marble'
+        | 'kinh'
+      )[]
+    | null;
+  colors?:
+    | (
+        | 'go-tu-nhien'
+        | 'nau-tram'
+        | 'nau-do'
+        | 'den'
+        | 'trang-kem'
+        | 'xam'
+        | 'xanh-la'
+        | 'xanh-duong'
+        | 'do-cam'
+        | 'vang'
+        | 'hong'
+      )[]
+    | null;
+  lengthCm?: number | null;
+  widthCm?: number | null;
+  heightCm?: number | null;
   shortDescription?: string | null;
   description?: {
     root: {
@@ -223,6 +273,44 @@ export interface Product {
         size?: string | null;
         color?: string | null;
         material?: string | null;
+        materialType?:
+          | (
+              | 'go-go-do'
+              | 'go-cam-xe'
+              | 'go-huong'
+              | 'go-oc-cho'
+              | 'go-soi'
+              | 'go-teak'
+              | 'go-thong'
+              | 'go-tu-nhien-khac'
+              | 'may-tre'
+              | 'vai'
+              | 'nhung'
+              | 'da'
+              | 'gom-su'
+              | 'kim-loai'
+              | 'da-marble'
+              | 'kinh'
+            )
+          | null;
+        colorFamily?:
+          | (
+              | 'go-tu-nhien'
+              | 'nau-tram'
+              | 'nau-do'
+              | 'den'
+              | 'trang-kem'
+              | 'xam'
+              | 'xanh-la'
+              | 'xanh-duong'
+              | 'do-cam'
+              | 'vang'
+              | 'hong'
+            )
+          | null;
+        lengthCm?: number | null;
+        widthCm?: number | null;
+        heightCm?: number | null;
         /**
          * Empty = "Contact us"
          */
@@ -239,6 +327,9 @@ export interface Product {
     | null;
   categories?: (number | Category)[] | null;
   collections?: (number | ProductCollection)[] | null;
+  /**
+   * Shown on the product page in this order. Empty = suggested automatically (same category, collection, material, similar price; out-of-stock excluded).
+   */
   relatedProducts?: (number | Product)[] | null;
   seo?: {
     title?: string | null;
@@ -1286,11 +1377,22 @@ export interface ProductsSelect<T extends boolean = true> {
   availability?: T;
   featured?: T;
   sortOrder?: T;
+  popularity?: T;
+  priceMin?: T;
+  priceMax?: T;
+  hasPrice?: T;
+  inStockAny?: T;
+  searchText?: T;
   name?: T;
   price?: T;
   salePrice?: T;
   stock?: T;
   material?: T;
+  materials?: T;
+  colors?: T;
+  lengthCm?: T;
+  widthCm?: T;
+  heightCm?: T;
   shortDescription?: T;
   description?: T;
   specs?:
@@ -1311,6 +1413,11 @@ export interface ProductsSelect<T extends boolean = true> {
         size?: T;
         color?: T;
         material?: T;
+        materialType?: T;
+        colorFamily?: T;
+        lengthCm?: T;
+        widthCm?: T;
+        heightCm?: T;
         price?: T;
         salePrice?: T;
         image?: T;

@@ -1,7 +1,11 @@
 'use client';
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/i18n/Link';
 import { useEffect, useState } from 'react';
+import LanguageSwitcher from './i18n/LanguageSwitcher';
+import { useT } from './i18n/LocaleProvider';
+import SearchBox from './search/SearchBox';
+import { WishlistButton } from './wishlist/WishlistButton';
 import { HOURS, MEGA, NAV, SITE, type Hours, type MegaGroup, type MegaItem, type NavItem, type Site } from '@/data/site';
 import { useBooking } from './Booking';
 import Icon from './Icon';
@@ -18,6 +22,8 @@ export default function Header({ nav: NAV_ITEMS = NAV, mega: MEGA_GROUPS = MEGA,
   const [mega, setMega] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const booking = useBooking();
+  const t = useT();
+  const h = t.header;
 
   useEffect(() => {
     document.body.style.overflow = drawer ? 'hidden' : '';
@@ -41,19 +47,20 @@ export default function Header({ nav: NAV_ITEMS = NAV, mega: MEGA_GROUPS = MEGA,
 
       <header className="header" onMouseLeave={() => setMega(false)}>
         <div className="wrap header-in">
-          <button className="icon-btn narrow-only" aria-label="Mở menu" onClick={() => setDrawer(true)}><Icon name="menu" size={22} stroke={1.7} /></button>
-          <Link href="/" aria-label="Linh's Furniture – về trang chủ" className="logo">
+          <button className="icon-btn narrow-only" aria-label={h.openMenu} onClick={() => setDrawer(true)}><Icon name="menu" size={22} stroke={1.7} /></button>
+          <Link href="/" aria-label={h.homeAria} className="logo">
             <Image src="/images/logo.png" alt="Linh's Furniture" width={177} height={30} priority />
           </Link>
-          <nav aria-label="Menu chính" className="nav wide-only">
+          <nav aria-label={h.mainMenu} className="nav wide-only">
             <button className="nav-link" aria-expanded={mega} onMouseEnter={() => setMega(true)} onClick={() => setMega(!mega)}>
-              Sản phẩm <Icon name="down" size={12} stroke={2} />
+              {h.products} <Icon name="down" size={12} stroke={2} />
             </button>
             {NAV_ITEMS.map((n) => <Link key={n.label} href={n.href} className="nav-link">{n.label}</Link>)}
           </nav>
           <div className="header-actions">
-            <Link href="/tim-kiem" className="icon-btn" aria-label="Tìm kiếm sản phẩm"><Icon name="search" /></Link>
-            <Link href="/en" hrefLang="en" className="icon-btn desk-only lang" aria-label="Switch to English">EN</Link>
+            <SearchBox />
+            <LanguageSwitcher className="icon-btn desk-only lang" />
+            <WishlistButton />
             <CartButton />
           </div>
         </div>
@@ -70,9 +77,9 @@ export default function Header({ nav: NAV_ITEMS = NAV, mega: MEGA_GROUPS = MEGA,
               <Link href="/lien-he" className="mega-promo card">
                 <Image src="/images/hero.webp" alt="" fill sizes="320px" />
                 <span className="mega-promo-text">
-                  <span className="kicker light">Ghé showroom</span>
-                  <span className="mega-promo-title">Xem tận tay giường, tủ, bàn ăn ở 67 Xuân Thủy</span>
-                  <span className="underline">Xem trang showroom</span>
+                  <span className="kicker light">{h.visitShowroom}</span>
+                  <span className="mega-promo-title">{h.promoTitle}</span>
+                  <span className="underline">{h.promoLink}</span>
                 </span>
               </Link>
             </div>
@@ -82,18 +89,14 @@ export default function Header({ nav: NAV_ITEMS = NAV, mega: MEGA_GROUPS = MEGA,
 
       {drawer && (
         <div className="drawer-wrap">
-          <button className="drawer-backdrop" aria-label="Đóng menu" onClick={() => setDrawer(false)} />
-          <nav className="drawer" aria-label="Menu">
+          <button className="drawer-backdrop" aria-label={h.closeMenu} onClick={() => setDrawer(false)} />
+          <nav className="drawer" aria-label={h.menu}>
             <div className="drawer-head">
               <Image src="/images/logo.png" alt="Linh's Furniture" width={141} height={24} />
-              <button className="icon-btn" aria-label="Đóng menu" onClick={() => setDrawer(false)}><Icon name="close" stroke={1.8} /></button>
+              <button className="icon-btn" aria-label={h.closeMenu} onClick={() => setDrawer(false)}><Icon name="close" stroke={1.8} /></button>
             </div>
-            <form className="drawer-search" action="/tim-kiem" role="search">
-              <Icon name="search" size={18} />
-              <label className="sr-only" htmlFor="m-search">Tìm sản phẩm</label>
-              <input id="m-search" name="q" type="search" placeholder="Tìm giường, tủ, mã C836A…" />
-            </form>
-            <p className="drawer-label">Mua theo phòng</p>
+            <SearchBox variant="drawer" onNavigate={() => setDrawer(false)} />
+            <p className="drawer-label">{h.shopByRoom}</p>
             <div className="drawer-rooms">
               {MEGA_GROUPS.map((c) => (
                 <Link key={c.title} href={c.href} className="drawer-room card" onClick={() => setDrawer(false)}>
@@ -113,12 +116,15 @@ export default function Header({ nav: NAV_ITEMS = NAV, mega: MEGA_GROUPS = MEGA,
                 <OpenStatus hours={hours} />
                 <p className="small">{SITE_INFO.addressShort}</p>
                 <div className="drawer-actions">
-                  <button className="btn btn-primary btn-sm" onClick={() => { setDrawer(false); booking.open(); }}>Đặt lịch xem showroom</button>
-                  <a className="icon-btn bordered" href={SITE_INFO.maps} target="_blank" rel="noopener" aria-label="Chỉ đường"><Icon name="pin" size={18} /></a>
-                  <a className="icon-btn bordered" href={`tel:${SITE_INFO.phone}`} aria-label={`Gọi ${SITE_INFO.phoneDisplay}`}><Icon name="phone" size={18} /></a>
+                  <button className="btn btn-primary btn-sm" onClick={() => { setDrawer(false); booking.open(); }}>{h.bookVisit}</button>
+                  <a className="icon-btn bordered" href={SITE_INFO.maps} target="_blank" rel="noopener" aria-label={h.directions}><Icon name="pin" size={18} /></a>
+                  <a className="icon-btn bordered" href={`tel:${SITE_INFO.phone}`} aria-label={h.call(SITE_INFO.phoneDisplay)}><Icon name="phone" size={18} /></a>
                 </div>
               </div>
-              <Link href="/en" hrefLang="en" className="drawer-en">English</Link>
+              <div className="drawer-foot-links">
+                <Link href="/yeu-thich" className="drawer-en" onClick={() => setDrawer(false)}>{h.wishlist}</Link>
+                <LanguageSwitcher className="drawer-en" long onSwitch={() => setDrawer(false)} />
+              </div>
             </div>
           </nav>
         </div>

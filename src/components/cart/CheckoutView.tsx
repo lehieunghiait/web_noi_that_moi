@@ -1,6 +1,7 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/i18n/Link';
 import { useRouter } from 'next/navigation';
+import { useLocalizedHref } from '@/components/i18n/LocaleProvider';
 import { useRef, useState } from 'react';
 import type { CartTotals, PricedLine } from '@/lib/cart/pricing';
 import { formatVnd } from '@/lib/cart/i18n';
@@ -46,6 +47,7 @@ export default function CheckoutView() {
   const { cart, hydrated, t, locale, totals, clear, applyQuote } = useCart();
   const quote = useCartQuote();
   const router = useRouter();
+  const href = useLocalizedHref();
   const [form, setForm] = useState<FormState>({ name: '', phone: '', email: '', address: '', note: '', paymentMethod: 'cod' });
   const [errors, setErrors] = useState<Partial<Record<Fields, FieldErrorCode>>>({});
   const [banner, setBanner] = useState('');
@@ -127,7 +129,7 @@ export default function CheckoutView() {
         }
         setDone(true);
         clear();
-        router.replace(`/dat-hang-thanh-cong${summary.orderNumber ? `?ma=${encodeURIComponent(summary.orderNumber)}` : ''}`);
+        router.replace(href(`/dat-hang-thanh-cong${summary.orderNumber ? `?ma=${encodeURIComponent(summary.orderNumber)}` : ''}`));
         return; // giữ nút ở trạng thái "đang đặt" cho tới khi chuyển trang
       }
 
