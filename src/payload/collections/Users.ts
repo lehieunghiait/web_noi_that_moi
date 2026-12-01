@@ -1,4 +1,4 @@
-import type { Access, CollectionBeforeChangeHook, CollectionConfig } from 'payload';
+import type { Access, CollectionAfterLoginHook, CollectionBeforeChangeHook, CollectionConfig } from 'payload';
 import { adminFieldOnly, isAdmin, isAdminUser } from '../access';
 import { auditAfterChange, auditAfterDelete } from '../hooks/auditLog';
 
@@ -23,6 +23,29 @@ const firstUserIsAdmin: CollectionBeforeChangeHook = async ({ data, operation, r
   return data;
 };
 
+// Mỗi lần đăng nhập, ngôn ngữ nội dung (ô "Ngôn ngữ" trên thanh trên cùng) quay về mặc định Tiếng Việt.
+// Payload lưu lựa chọn locale vào payload-preferences theo user; xoá đi để lần mở đầu tiên dùng defaultLocale ('vi').
+// Trong phiên đăng nhập, người dùng đổi sang English thì vẫn giữ English khi chuyển trang.
+const resetLocaleOnLogin: CollectionAfterLoginHook = async ({ req, user }) => {
+  try {
+    await req.payload.delete({
+      collection: 'payload-preferences',
+      where: {
+        and: [
+          { key: { equals: 'locale' } },
+          { 'user.relationTo': { equals: 'users' } },
+          { 'user.value': { equals: user.id } },
+        ],
+      },
+      overrideAccess: true,
+      req,
+    });
+  } catch (err) {
+    req.payload.logger.warn({ err, msg: 'Không xoá được tuỳ chọn ngôn ngữ khi đăng nhập' });
+  }
+  return user;
+};
+
 export const Users: CollectionConfig = {
   slug: 'users',
   auth: true,
@@ -44,6 +67,7 @@ export const Users: CollectionConfig = {
   },
   hooks: {
     beforeChange: [firstUserIsAdmin],
+    afterLogin: [resetLocaleOnLogin],
     afterChange: [auditAfterChange],
     afterDelete: [auditAfterDelete],
   },
