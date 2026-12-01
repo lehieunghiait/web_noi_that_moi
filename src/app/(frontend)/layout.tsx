@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import { draftMode } from 'next/headers';
 import { Be_Vietnam_Pro, Playfair_Display } from 'next/font/google';
 import { BookingProvider } from '@/components/Booking';
+import { CartProvider } from '@/components/cart/CartProvider';
+import MiniCart from '@/components/cart/MiniCart';
 import ContactFab from '@/components/ContactFab';
 import CustomCursor from '@/components/CustomCursor';
 import DraftBar from '@/components/DraftBar';
@@ -50,10 +52,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SmoothScroll>
           <CustomCursor />
           <BookingProvider site={bookingSite} hours={hours}>
-            <Header nav={nav} mega={mega} site={site} hours={hours} />
-            <main id="main">{children}</main>
-            <Footer site={site} hoursText={hoursText} footer={footer} />
-            <ContactFab site={fabSite} />
+            {/* Giỏ hàng: localStorage, đồng bộ giữa các tab. Ngôn ngữ theo locale của site (hiện tại: vi). */}
+            <CartProvider locale="vi">
+              <Header nav={nav} mega={mega} site={site} hours={hours} />
+              <main id="main">{children}</main>
+              <Footer site={site} hoursText={hoursText} footer={footer} />
+              <ContactFab site={fabSite} />
+              <MiniCart />
+            </CartProvider>
           </BookingProvider>
         </SmoothScroll>
         {draft && <DraftBar />}

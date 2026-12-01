@@ -214,7 +214,7 @@ export function ProductPanel({
                     ? `Còn hàng tất cả ${p.variants?.length} mẫu`
                     : stock === 'out'
                       ? 'Hết hàng tất cả mẫu'
-                      : `${(p.variants ?? []).filter((v) => v.inStock !== false).length}/${p.variants?.length} mẫu còn hàng`}
+                      : `${(p.variants ?? []).filter((v) => v.inStock !== false && v.stock !== 0).length}/${p.variants?.length} mẫu còn hàng`}
               </dd>
             </div>
             <div>
@@ -267,7 +267,11 @@ export function ProductPanel({
                       <small>{[v.size, v.color, v.material].filter(Boolean).join(' · ') || '—'}</small>
                     </span>
                     {typeof v.price === 'number' && v.price > 0 ? <span className="lf-price">{money(v.price)}</span> : null}
-                    <span className={`lf-badge2 ${v.inStock === false ? 'lf-badge2--danger' : 'lf-badge2--success'}`}>{v.inStock === false ? 'Hết hàng' : 'Còn hàng'}</span>
+                    {(() => {
+                      const out = v.inStock === false || v.stock === 0;
+                      const label = out ? 'Hết hàng' : typeof v.stock === 'number' ? `Còn ${v.stock}` : 'Còn hàng';
+                      return <span className={`lf-badge2 ${out ? 'lf-badge2--danger' : 'lf-badge2--success'}`}>{label}</span>;
+                    })()}
                   </li>
                 ))}
               </ul>

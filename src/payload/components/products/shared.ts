@@ -23,6 +23,8 @@ export type Variant = {
   price?: number | null;
   salePrice?: number | null;
   inStock?: boolean | null;
+  /** Tồn kho (để trống = không theo dõi). */
+  stock?: number | null;
   image?: Media | number | string | null;
 };
 
@@ -66,11 +68,11 @@ export function imageOf(m: Product['featuredImage'], size: 'card' | 'thumbnail' 
   return m.sizes?.[size]?.url || (size !== 'thumbnail' ? m.sizes?.large?.url : null) || m.thumbnailURL || m.url || null;
 }
 
-/** Tình trạng kho suy ra từ biến thể (schema chỉ có cờ "Còn hàng" theo biến thể, không có số lượng). */
+/** Tình trạng kho suy ra từ biến thể: hết hàng = tắt cờ "Còn hàng" hoặc tồn kho (số lượng) = 0. */
 export function stockState(p: Product): 'ok' | 'partial' | 'out' | 'none' {
   const vs = p.variants ?? [];
   if (!vs.length) return 'none';
-  const out = vs.filter((v) => v.inStock === false).length;
+  const out = vs.filter((v) => v.inStock === false || v.stock === 0).length;
   if (out === 0) return 'ok';
   return out === vs.length ? 'out' : 'partial';
 }

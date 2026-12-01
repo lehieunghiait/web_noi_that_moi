@@ -1,0 +1,234 @@
+'use client';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useRef, useState } from 'react';
+import type { CartTotals, PricedLine } from '@/lib/cart/pricing';
+import { formatVnd } from '@/lib/cart/i18n';
+import { customerSchema, fieldErrors, PAYMENT_METHODS, type FieldErrorCode, type PaymentMethod } from '@/lib/checkout/schema';
+import CmsImage, { CameraGlyph } from '../CmsImage';
+import { CartEmpty, CartSkeleton, CartSummary } from './CartView';
+import { useCart, useCartQuote } from './CartProvider';
+
+const KEY_STORAGE = 'lf-checkout-key';
+export const LAST_ORDER_STORAGE = 'lf-last-order';
+
+export type LastOrder = {
+  orderNumber: string;
+  total: number;
+  paymentMethod: PaymentMethod;
+  email?: string;
+  items: { name: string; variantLabel: string; qty: number; lineTotal: number }[];
+};
+
+/** Khoá chống gửi trùng: giữ nguyên trong phiên (tải lại trang sau lỗi mạng vẫn dùng khoá cũ). */
+function getCheckoutKey(): string {
+  try {
+    const existing = sessionStorage.getItem(KEY_STORAGE);
+    if (existing) return existing;
+  } catch {
+    // sessionStorage bị chặn → dùng khoá mới mỗi lần.
+  }
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  const key = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  try {
+    sessionStorage.setItem(KEY_STORAGE, key);
+  } catch {
+    /* bỏ qua */
+  }
+  return key;
+}
+
+type Fields = 'name' | 'phone' | 'email' | 'address' | 'note' | 'paymentMethod';
+type FormState = Record<Fields, string>;
+
+export default function CheckoutView() {
+  const { cart, hydrated, t, locale, totals, clear, applyQuote } = useCart();
+  const quote = useCartQuote();
+  const router = useRouter();
+  const [form, setForm] = useState<FormState>({ name: '', phone: '', email: '', address: '', note: '', paymentMethod: 'cod' });
+  const [errors, setErrors] = useState<Partial<Record<Fields, FieldErrorCode>>>({});
+  const [banner, setBanner] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [done, setDone] = useState(false);
+  const inFlight = useRef(false);
+  const honeypot = useRef<HTMLInputElement>(null);
+
+  if (!hydrated) return <CartSkeleton />;
+  if (!cart.lines.length && !done) return <CartEmpty />;
+
+  const lineErrors = cart.lines.some((l) => l.error);
+  const shownTotals: CartTotals = quote.totals ?? totals;
+
+  const update = (k: Fields, v: string) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    if (errors[k]) setErrors((e) => ({ ...e, [k]: undefined }));
+  };
+
+  const validateField = (k: Fields) => {
+    const res = customerSchema.safeParse(form);
+    const errs = res.success ? {} : fieldErrors(res.error);
+    setErrors((e) => ({ ...e, [k]: errs[k] as FieldErrorCode | undefined }));
+  };
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (inFlight.current || submitting) return; // chống double-submit
+    setBanner('');
+    const parsed = customerSchema.safeParse(form);
+    if (!parsed.success) {
+      const errs = fieldErrors(parsed.error) as Partial<Record<Fields, FieldErrorCode>>;
+      setErrors(errs);
+      const first = (['name', 'phone', 'email', 'address', 'note', 'paymentMethod'] as Fields[]).find((f) => errs[f]);
+      if (first) document.getElementById(`co-${first}`)?.focus();
+      return;
+    }
+    if (lineErrors || quote.loading) return;
+
+    inFlight.current = true;
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...form,
+          email: form.email || undefined,
+          note: form.note || undefined,
+          locale,
+          checkoutKey: getCheckoutKey(),
+          expectedTotal: shownTotals.total,
+          website: honeypot.current?.value || undefined,
+          lines: cart.lines.map((l) => ({ productId: l.productId, variantCode: l.variantCode, qty: l.qty })),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        code?: string;
+        orderNumber?: string;
+        total?: number;
+        fields?: Record<string, FieldErrorCode>;
+        quote?: { lines: PricedLine[]; totals: CartTotals };
+      };
+
+      if (res.ok && data.ok) {
+        const summary: LastOrder = {
+          orderNumber: data.orderNumber || '',
+          total: data.total ?? shownTotals.total,
+          paymentMethod: form.paymentMethod as PaymentMethod,
+          email: parsed.data.email,
+          items: cart.lines.map((l) => ({ name: l.name, variantLabel: l.variantLabel, qty: l.qty, lineTotal: l.unitPrice * l.qty })),
+        };
+        try {
+          sessionStorage.setItem(LAST_ORDER_STORAGE, JSON.stringify(summary));
+          sessionStorage.removeItem(KEY_STORAGE);
+        } catch {
+          /* bỏ qua */
+        }
+        setDone(true);
+        clear();
+        router.replace(`/dat-hang-thanh-cong${summary.orderNumber ? `?ma=${encodeURIComponent(summary.orderNumber)}` : ''}`);
+        return; // giữ nút ở trạng thái "đang đặt" cho tới khi chuyển trang
+      }
+
+      if (data.code === 'VALIDATION' && data.fields) setErrors(data.fields as Partial<Record<Fields, FieldErrorCode>>);
+      if ((data.code === 'INVALID_LINES' || data.code === 'PRICE_CHANGED') && data.quote) applyQuote(data.quote.lines);
+      setBanner(t.errors[data.code || 'SERVER_ERROR'] || t.errors.SERVER_ERROR);
+    } catch {
+      setBanner(t.errors.NETWORK);
+    }
+    inFlight.current = false;
+    setSubmitting(false);
+  }
+
+  const err = (k: Fields) => (errors[k] ? <span className="field-error" id={`co-${k}-err`}>{t.fieldError[errors[k]!]}</span> : null);
+  const aria = (k: Fields) => ({ 'aria-invalid': !!errors[k] || undefined, 'aria-describedby': errors[k] ? `co-${k}-err` : undefined });
+  const canSubmit = !submitting && !lineErrors && !quote.loading && !quote.error && !done;
+
+  return (
+    <form className="cart-layout checkout" onSubmit={submit} noValidate>
+      <div className="co-main">
+        {banner && <p className="cart-alert cart-alert-error small" role="alert">{banner}</p>}
+        <fieldset className="co-section" disabled={submitting}>
+          <legend className="co-legend">{t.contactInfo}</legend>
+          <div className="co-grid">
+            <label className="co-field">
+              <span>{t.name} *</span>
+              <input id="co-name" name="name" autoComplete="name" value={form.name} onChange={(e) => update('name', e.target.value)} onBlur={() => form.name && validateField('name')} {...aria('name')} />
+              {err('name')}
+            </label>
+            <label className="co-field">
+              <span>{t.phone} *</span>
+              <input id="co-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="09xx xxx xxx" value={form.phone} onChange={(e) => update('phone', e.target.value)} onBlur={() => form.phone && validateField('phone')} {...aria('phone')} />
+              {err('phone')}
+            </label>
+            <label className="co-field span-2">
+              <span>{t.email}</span>
+              <input id="co-email" name="email" type="email" autoComplete="email" value={form.email} onChange={(e) => update('email', e.target.value)} onBlur={() => form.email && validateField('email')} {...aria('email')} />
+              {err('email')}
+            </label>
+            <label className="co-field span-2">
+              <span>{t.address} *</span>
+              <textarea id="co-address" name="address" rows={2} autoComplete="street-address" placeholder={t.addressPh} value={form.address} onChange={(e) => update('address', e.target.value)} onBlur={() => form.address && validateField('address')} {...aria('address')} />
+              {err('address')}
+            </label>
+            <label className="co-field span-2">
+              <span>{t.note}</span>
+              <textarea id="co-note" name="note" rows={2} placeholder={t.notePh} value={form.note} onChange={(e) => update('note', e.target.value)} {...aria('note')} />
+              {err('note')}
+            </label>
+          </div>
+          {/* Honeypot: ẩn với người dùng */}
+          <input ref={honeypot} type="text" name="website" tabIndex={-1} autoComplete="off" className="hp" aria-hidden="true" />
+        </fieldset>
+
+        <fieldset className="co-section" disabled={submitting}>
+          <legend className="co-legend">{t.paymentMethod}</legend>
+          <div className="co-pay" role="radiogroup" id="co-paymentMethod">
+            {PAYMENT_METHODS.map((m) => (
+              <label key={m} className="co-pay-opt" data-checked={form.paymentMethod === m}>
+                <input type="radio" name="paymentMethod" value={m} checked={form.paymentMethod === m} onChange={() => update('paymentMethod', m)} />
+                <span>
+                  <b>{m === 'cod' ? t.cod : t.bank}</b>
+                  <span className="muted small">{m === 'cod' ? t.codDesc : t.bankDesc}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          {err('paymentMethod')}
+        </fieldset>
+      </div>
+
+      <aside className="cart-aside">
+        <div className="co-summary">
+          <div className="co-summary-head">
+            <h2 className="co-legend">{t.orderSummary}</h2>
+            <Link href="/gio-hang" className="link-more small">{t.editCart}</Link>
+          </div>
+          <ul className="co-items">
+            {cart.lines.map((l) => (
+              <li key={l.key} className="co-item">
+                <span className="co-item-img">
+                  {l.image ? <CmsImage src={l.image} alt="" sizes="56px" /> : <CameraGlyph size={18} />}
+                  <span className="co-item-qty">{l.qty}</span>
+                </span>
+                <span className="co-item-info">
+                  <span className="co-item-name">{l.name}</span>
+                  {l.variantLabel && <span className="muted xsmall">{l.variantLabel}</span>}
+                  {l.error && <span className="cline-err xsmall">{t.lineError[l.error]}</span>}
+                </span>
+                <span className="co-item-price small">{formatVnd(l.unitPrice * l.qty, locale)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <CartSummary quote={quote}>
+          <button type="submit" className="btn btn-wood btn-block" disabled={!canSubmit} aria-busy={submitting}>
+            {submitting ? <><span className="spinner" aria-hidden="true" /> {t.placing}</> : `${t.placeOrder} · ${formatVnd(shownTotals.total, locale)}`}
+          </button>
+          <p className="muted xsmall csum-note">{t.agree}</p>
+        </CartSummary>
+      </aside>
+    </form>
+  );
+}

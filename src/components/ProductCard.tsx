@@ -3,6 +3,7 @@ import type { ProductCard as BaseCard } from '@/data/home';
 import { STATUS_TONE, type CardProduct } from '@/lib/product';
 import CmsImage, { CameraGlyph } from './CmsImage';
 import Icon from './Icon';
+import QuickAdd from './cart/QuickAdd';
 
 /** Giá trên thẻ: "Giá từ" + giá bán đậm, giá gốc gạch ngang; không có giá → "Liên hệ". */
 export function CardPrice({ p }: { p: CardProduct }) {
@@ -43,6 +44,8 @@ export default function ProductCell({ p, priority }: { p: CardProduct | BaseCard
         <CardPrice p={p} />
         <Link href={p.href} className="link-more small">Xem chi tiết</Link>
       </div>
+      {/* Chỉ sản phẩm từ CMS (id số) và có giá mới mua online được; "Liên hệ" → xem chi tiết / đặt lịch. */}
+      {p.price && /^\d+$/.test(p.id) && <QuickAdd productId={p.id} name={p.name} />}
     </article>
   );
 }

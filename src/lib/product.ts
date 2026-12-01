@@ -14,6 +14,18 @@ export function priceParts(price?: number | null, salePrice?: number | null): { 
   return { now: p };
 }
 
+type Priced = { price?: number | null; salePrice?: number | null };
+
+/**
+ * Giá của biến thể: biến thể có giá riêng → dùng giá đó; chỉ có giá KM riêng → so với giá sản phẩm;
+ * không có → kế thừa giá sản phẩm. Dùng chung cho trang chi tiết, giỏ hàng và API đặt hàng (server tính lại).
+ */
+export function variantPriceParts(p: Priced, v?: Priced | null): { now?: number; was?: number } {
+  if (v && num(v.price) !== undefined) return priceParts(v.price, v.salePrice);
+  if (v && num(v.salePrice) !== undefined) return priceParts(p.price, v.salePrice);
+  return priceParts(p.price, p.salePrice);
+}
+
 /** Ảnh tuyệt đối (CDN/S3) không qua tối ưu ảnh của Next để khỏi cần cấu hình remotePatterns. */
 export const isRemote = (src: string) => /^https?:\/\//.test(src);
 
@@ -55,6 +67,8 @@ export type ProductVariantView = {
   salePrice?: number;
   image?: ProductImage;
   inStock: boolean;
+  /** Tồn kho (số lượng); undefined = không theo dõi. */
+  stock?: number;
 };
 export type ProductDetailView = {
   id: string;
@@ -68,4 +82,6 @@ export type ProductDetailView = {
   shortDescription?: string;
   images: ProductImage[];
   variants: ProductVariantView[];
+  /** Tồn kho của sản phẩm không có biến thể; undefined = không theo dõi. */
+  stock?: number;
 };

@@ -3,10 +3,10 @@ import { adminFieldOnly, adminOrAssigned, isAdmin, isAdminUser, isLoggedIn } fro
 import { auditAfterChange, auditAfterDelete } from '../hooks/auditLog';
 import { leadEmails } from '../email/hooks';
 import { customerLanguageField } from '../email/fields';
+import { VN_PHONE, normalizePhone } from '../../lib/phone';
 
-// Số điện thoại Việt Nam: 10 số, bắt đầu bằng 0.
-export const VN_PHONE = /^0\d{9}$/;
-export const normalizePhone = (v: unknown) => String(v ?? '').replace(/[\s.\-()]/g, '').replace(/^\+84/, '0');
+// Số điện thoại Việt Nam: 10 số, bắt đầu bằng 0 (định nghĩa chung ở src/lib/phone.ts).
+export { VN_PHONE, normalizePhone };
 export const validateVnPhone = (value: unknown) => {
   if (!value) return 'Vui lòng nhập số điện thoại';
   return VN_PHONE.test(normalizePhone(value)) || 'Số điện thoại phải gồm 10 chữ số, bắt đầu bằng 0';

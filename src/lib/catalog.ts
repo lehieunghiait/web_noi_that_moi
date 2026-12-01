@@ -225,6 +225,7 @@ export async function getProductPage(slug: string, draft = false, locale: Locale
         salePrice: num(v.salePrice),
         image,
         inStock: v.inStock !== false,
+        stock: num(v.stock),
       };
     })
     .filter((x): x is NonNullable<typeof x> => !!x);
@@ -267,6 +268,7 @@ export async function getProductPage(slug: string, draft = false, locale: Locale
       shortDescription: str(doc.shortDescription),
       images,
       variants,
+      stock: num(doc.stock),
     },
     description: hasRichText(doc.description) ? doc.description : null,
     specs: arr(doc.specs)

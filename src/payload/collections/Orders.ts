@@ -303,6 +303,26 @@ export const Orders: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     customerLanguageField,
+    {
+      name: 'source',
+      type: 'select',
+      defaultValue: 'admin',
+      label: { vi: 'Nguồn đơn', en: 'Source' },
+      options: [
+        { label: { vi: 'Tạo trong admin', en: 'Admin' }, value: 'admin' },
+        { label: { vi: 'Website (giỏ hàng)', en: 'Website (cart)' }, value: 'website' },
+      ],
+      admin: { position: 'sidebar', readOnly: true },
+    },
+    {
+      // Khoá chống gửi trùng từ trang thanh toán (mỗi lần bấm "Đặt hàng" dùng một khoá). Chỉ hệ thống ghi.
+      name: 'checkoutKey',
+      type: 'text',
+      unique: true,
+      index: true,
+      access: { create: () => false, update: () => false },
+      admin: { hidden: true },
+    },
     { name: 'notes', type: 'textarea', label: { vi: 'Ghi chú', en: 'Notes' } },
   ],
 };
