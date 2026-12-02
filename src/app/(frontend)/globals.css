@@ -1360,6 +1360,9 @@ button { font: inherit; color: inherit; }
 .pcell-cart { margin-top: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 40px; border: 1px solid var(--wood-brown); border-radius: 999px; background: transparent; color: var(--wood-brown); font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color .15s, color .15s; }
 .pcell-cart:hover:not(:disabled) { background: var(--wood-brown); color: #fff; }
 .pcell-cart:disabled { opacity: .7; cursor: progress; }
+.tag-out { color: var(--muted, #8a7f74); }
+.pcell-soldout .pcell-img { opacity: .55; filter: grayscale(.6); }
+.pcell-soldout .pcell-cart:disabled { cursor: not-allowed; font-weight: 500; font-size: 12px; border-style: dashed; }
 .pcell-cart-n { min-width: 18px; height: 18px; border-radius: 999px; background: var(--wood-brown); color: #fff; font-size: 11px; line-height: 18px; padding: 0 5px; }
 .pcell-cart:hover .pcell-cart-n { background: #fff; color: var(--wood-brown); }
 .pcell-cart-err { color: var(--closed-text); margin: 6px 0 0 !important; }

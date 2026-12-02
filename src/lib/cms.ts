@@ -222,6 +222,8 @@ export function mapProductCard(p: Doc): CardProduct | null {
     alt: mediaAlt(p.featuredImage) || name,
     href: productHref(p),
     ...productPrice(p),
+    // Chỉ khi truy vấn có chọn inStockAny; "Nhận đặt làm" không tính là hết hàng.
+    ...(p.inStockAny === false && availability !== 'made-to-order' ? { soldOut: true } : {}),
   };
 }
 

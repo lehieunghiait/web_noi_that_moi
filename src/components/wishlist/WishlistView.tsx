@@ -20,6 +20,8 @@ export default function WishlistView() {
     setPruned(true);
   });
 
+  const soldOutCount = items.filter((p) => p.soldOut).length;
+
   if (!hydrated || (ids.length > 0 && !ready && status !== 'error')) {
     return (
       <div className="pgrid" aria-busy="true">
@@ -52,6 +54,7 @@ export default function WishlistView() {
         <button type="button" className="link-more small" onClick={() => update(() => [])}>{w.clear}</button>
       </div>
       {pruned && <p className="muted small" role="status">{w.unavailable}</p>}
+      {soldOutCount > 0 && <p className="muted small" role="status">{w.soldOutCount(soldOutCount)}</p>}
       <div className="pgrid">
         {items.map((p, i) => <ProductCell key={p.id} p={p} priority={i < 4} />)}
       </div>

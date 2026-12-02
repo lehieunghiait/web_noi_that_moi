@@ -9,6 +9,8 @@ const vi = {
     contactPrice: 'Liên hệ',
     priceFrom: 'Giá từ',
     viewDetails: 'Xem chi tiết',
+    soldOut: 'Hết hàng',
+    soldOutNote: 'Tạm hết hàng – liên hệ để đặt làm',
     viewMore: 'Xem thêm',
     allProducts: 'Tất cả sản phẩm',
     close: 'Đóng',
@@ -169,6 +171,7 @@ const vi = {
     clear: 'Xoá tất cả',
     remove: 'Bỏ yêu thích',
     unavailable: 'Một số sản phẩm đã ngừng bán nên được ẩn khỏi danh sách.',
+    soldOutCount: (n: number) => `${n} sản phẩm đang hết hàng – vẫn được giữ trong danh sách, bạn có thể liên hệ để đặt làm.`,
   },
   post: {
     readMore: 'Đọc tiếp',
@@ -215,6 +218,8 @@ const en: Dict = {
     contactPrice: 'Price on request',
     priceFrom: 'From',
     viewDetails: 'View details',
+    soldOut: 'Out of stock',
+    soldOutNote: 'Currently out of stock – contact us to order',
     viewMore: 'See more',
     allProducts: 'All products',
     close: 'Close',
@@ -375,6 +380,7 @@ const en: Dict = {
     clear: 'Clear all',
     remove: 'Remove',
     unavailable: 'Some saved items are no longer available and have been hidden.',
+    soldOutCount: (n: number) => `${n} saved item${n === 1 ? ' is' : 's are'} out of stock – kept on your list, contact us to order.`,
   },
   post: {
     readMore: 'Read more',
