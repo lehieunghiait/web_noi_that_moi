@@ -1,7 +1,9 @@
 // Chỉ dùng ở server. Ghép khối "Phong cách" của trang chủ (CMS) với nội dung chi tiết trong src/data/styles.ts.
 import { STYLES_DEFAULT, type StyleItem, type StylesData } from '@/data/home';
 import { STYLE_DETAILS, styleSlug, type StyleDetail } from '@/data/styles';
+import { localizeStyleDetail } from '@/data/styles.en';
 import { getHomeSections } from './cms';
+import type { Locale } from './i18n/config';
 
 export type StyleView = StyleItem & { slug: string; detail: StyleDetail };
 
@@ -27,16 +29,20 @@ const genericDetail = (it: StyleItem, slug: string): StyleDetail => ({
   keywords: [],
 });
 
-export async function getStyles(): Promise<{ head: StylesData; items: StyleView[] }> {
-  const sections = await getHomeSections();
+export async function getStyles(locale: Locale = 'vi'): Promise<{ head: StylesData; items: StyleView[] }> {
+  const sections = await getHomeSections({ locale });
   const block = sections.find((s) => s.type === 'styles');
   const head = block?.type === 'styles' ? block.data : STYLES_DEFAULT;
   const items = head.items.map((it) => {
     const slug = slugOf(it);
-    const detail = STYLE_DETAILS.find((d) => d.slug === slug || styleSlug(d.name) === styleSlug(it.name)) ?? genericDetail(it, slug);
+    const base = STYLE_DETAILS.find((d) => d.slug === slug || styleSlug(d.name) === styleSlug(it.name));
+    const detail = base ? (locale === 'en' ? localizeStyleDetail(base) : base) : genericDetail(it, slug);
+    // CMS chưa dịch tên (vẫn là tên tiếng Việt) → dùng tên từ bản dịch nội dung chi tiết.
+    const name = locale === 'en' && base && it.name === base.name ? detail.name : it.name;
     // Ảnh/alt/mô tả từ CMS; trống → ảnh đầu bộ sưu tập ảnh.
     return {
       ...it,
+      name,
       img: it.img || detail.gallery[0]?.src || '',
       alt: it.alt || detail.gallery[0]?.alt || it.name,
       href: `/phong-cach/${detail.slug}`,
@@ -47,8 +53,8 @@ export async function getStyles(): Promise<{ head: StylesData; items: StyleView[
   return { head, items };
 }
 
-export async function getStyle(slug: string) {
-  const { items } = await getStyles();
+export async function getStyle(slug: string, locale: Locale = 'vi') {
+  const { items } = await getStyles(locale);
   const idx = items.findIndex((s) => s.slug === slug);
   if (idx < 0) return null;
   return { style: items[idx], others: items.filter((_, i) => i !== idx) };

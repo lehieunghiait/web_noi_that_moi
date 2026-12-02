@@ -1,5 +1,7 @@
 import { HOURS, SITE, type Hours, type Site } from '@/data/site';
 import { openingHoursSpec } from './hours';
+import type { Locale } from './i18n/config';
+import { localizePath } from './i18n/routing';
 import { priceParts, type ProductDetailView } from './product';
 
 /** "0902317767" → "+84902317767". */
@@ -22,24 +24,36 @@ const postalAddress = (site: Site) =>
   site.address === SITE.address ? POSTAL_ADDRESS : { '@type': 'PostalAddress', streetAddress: site.address, addressCountry: 'VN' };
 
 /** JSON-LD FurnitureStore cho layout chung. */
-export function storeJsonLd(site: Site = SITE, hours: Hours = HOURS) {
+const STORE_DESCRIPTION: Record<Locale, string> = {
+  vi: 'Showroom nội thất gỗ tự nhiên phong cách Đông Dương tại Thảo Điền, Quận 2, TP.HCM. Chuyên giường, tủ, bàn ăn, bàn thờ gỗ – có sẵn và đặt làm theo kích thước từ năm 2016.',
+  en: 'Indochine-style solid-wood furniture showroom in Thao Dien, District 2, Ho Chi Minh City. Beds, cabinets, dining tables and altars – in stock and made to measure since 2016.',
+};
+const AREA_SERVED: Record<Locale, string[]> = {
+  vi: ['Quận 2', 'Thảo Điền', 'An Phú', 'Thủ Đức', 'TP. Hồ Chí Minh'],
+  en: ['District 2', 'Thao Dien', 'An Phu', 'Thu Duc', 'Ho Chi Minh City'],
+};
+
+const absUrl = (site: Site, src: string) => (/^https?:\/\//.test(src) ? src : `${site.url.replace(/\/$/, '')}${src.startsWith('/') ? '' : '/'}${src}`);
+
+export function storeJsonLd(site: Site = SITE, hours: Hours = HOURS, locale: Locale = 'vi') {
   return {
     '@context': 'https://schema.org',
     '@type': 'FurnitureStore',
     name: site.name,
-    url: site.url,
+    url: absUrl(site, localizePath('/', locale)),
+    inLanguage: locale,
     logo: `${site.url}/images/logo.png`,
     image: `${site.url}/images/hero.webp`,
     telephone: intlPhone(site.phone),
     email: site.email,
-    description: 'Showroom nội thất gỗ tự nhiên phong cách Đông Dương tại Thảo Điền, Quận 2, TP.HCM. Chuyên giường, tủ, bàn ăn, bàn thờ gỗ – có sẵn và đặt làm theo kích thước từ năm 2016.',
+    description: STORE_DESCRIPTION[locale],
     address: postalAddress(site),
     geo: { '@type': 'GeoCoordinates', latitude: site.geo.lat, longitude: site.geo.lng },
     hasMap: site.maps,
     priceRange: '₫₫₫',
     currenciesAccepted: 'VND',
     paymentAccepted: 'Cash, Bank Transfer',
-    areaServed: ['Quận 2', 'Thảo Điền', 'An Phú', 'Thủ Đức', 'TP. Hồ Chí Minh'],
+    areaServed: AREA_SERVED[locale],
     openingHoursSpecification: openingHoursSpec(hours),
     sameAs: [site.facebook, site.instagram].filter(Boolean),
     foundingDate: '2016',
@@ -62,8 +76,6 @@ export function contactJsonLd(site: Site = SITE, hours: Hours = HOURS) {
   };
 }
 
-const absUrl = (site: Site, src: string) => (/^https?:\/\//.test(src) ? src : `${site.url.replace(/\/$/, '')}${src.startsWith('/') ? '' : '/'}${src}`);
-
 const AVAIL_SCHEMA: Record<string, string> = {
   'Có sẵn tại showroom': 'https://schema.org/InStock',
   'Mới về': 'https://schema.org/InStock',
@@ -71,8 +83,8 @@ const AVAIL_SCHEMA: Record<string, string> = {
 };
 
 /** JSON-LD Product cho trang chi tiết sản phẩm (có Offer khi có giá; nhiều biến thể có giá → AggregateOffer). */
-export function productJsonLd(p: ProductDetailView, site: Site = SITE, description?: string) {
-  const url = `${site.url.replace(/\/$/, '')}/san-pham/${p.slug}`;
+export function productJsonLd(p: ProductDetailView, site: Site = SITE, description?: string, locale: Locale = 'vi') {
+  const url = absUrl(site, localizePath(`/san-pham/${p.slug}`, locale));
   const availability = AVAIL_SCHEMA[p.status] ?? 'https://schema.org/InStock';
   const seller = { '@type': 'FurnitureStore', name: site.name, url: site.url };
   const base = priceParts(p.price, p.salePrice).now;
@@ -92,6 +104,7 @@ export function productJsonLd(p: ProductDetailView, site: Site = SITE, descripti
     sku: p.code,
     mpn: p.code,
     url,
+    inLanguage: locale,
     image: p.images.map((im) => absUrl(site, im.src)),
     ...(description || p.shortDescription ? { description: description || p.shortDescription } : {}),
     ...(p.material ? { material: p.material } : {}),

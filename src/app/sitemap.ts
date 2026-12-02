@@ -1,32 +1,81 @@
+// Sitemap hai ngôn ngữ: mỗi URL tiếng Việt kèm bản /en (hreflang vi / en / x-default).
+// Sản phẩm, bài viết và danh mục con lấy từ CMS (chỉ bản đã xuất bản). CMS lỗi → vẫn trả các trang tĩnh.
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { MetadataRoute } from 'next';
 import { SITE } from '@/data/site';
 import { STYLE_DETAILS } from '@/data/styles';
+import { getPayloadClient, warn } from '@/lib/cms';
+import { getCategories } from '@/lib/catalog';
+import { categoryHref } from '@/lib/catalog/search';
+import { localizePath } from '@/lib/i18n/routing';
+
+export const revalidate = 3600;
 
 const BASE = SITE.url;
-const now = new Date();
+type Freq = NonNullable<MetadataRoute.Sitemap[number]['changeFrequency']>;
+type Entry = { path: string; freq: Freq; priority: number; lastModified?: Date };
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const staticPages: MetadataRoute.Sitemap = [
-    { url: BASE,                                   lastModified: now, changeFrequency: 'weekly',  priority: 1.0 },
-    { url: `${BASE}/san-pham`,                     lastModified: now, changeFrequency: 'weekly',  priority: 0.9 },
-    { url: `${BASE}/phong-khach`,                  lastModified: now, changeFrequency: 'weekly',  priority: 0.85 },
-    { url: `${BASE}/phong-ngu`,                    lastModified: now, changeFrequency: 'weekly',  priority: 0.85 },
-    { url: `${BASE}/phong-an`,                     lastModified: now, changeFrequency: 'weekly',  priority: 0.85 },
-    { url: `${BASE}/phong-lam-viec`,               lastModified: now, changeFrequency: 'weekly',  priority: 0.8  },
-    { url: `${BASE}/tu-son-mau`,                   lastModified: now, changeFrequency: 'weekly',  priority: 0.8  },
-    { url: `${BASE}/ban-tho`,                      lastModified: now, changeFrequency: 'weekly',  priority: 0.8  },
-    { url: `${BASE}/men-goi-nhung`,                lastModified: now, changeFrequency: 'monthly', priority: 0.75 },
-    { url: `${BASE}/phong-cach`,                   lastModified: now, changeFrequency: 'monthly', priority: 0.75 },
-    ...STYLE_DETAILS.map((d) => ({ url: `${BASE}/phong-cach/${d.slug}`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.7 })),
-    { url: `${BASE}/khong-gian`,                   lastModified: now, changeFrequency: 'monthly', priority: 0.75 },
-    { url: `${BASE}/cam-hung`,                     lastModified: now, changeFrequency: 'weekly',  priority: 0.7  },
-    { url: `${BASE}/ve-chung-toi`,                 lastModified: now, changeFrequency: 'monthly', priority: 0.65 },
-    { url: `${BASE}/lien-he`,                      lastModified: now, changeFrequency: 'monthly', priority: 0.65 },
-    { url: `${BASE}/chinh-sach/mua-hang`,          lastModified: now, changeFrequency: 'yearly',  priority: 0.4  },
-    { url: `${BASE}/chinh-sach/giao-hang`,         lastModified: now, changeFrequency: 'yearly',  priority: 0.4  },
-    { url: `${BASE}/chinh-sach/doi-tra-bao-hanh`,  lastModified: now, changeFrequency: 'yearly',  priority: 0.4  },
-  ];
+const STATIC: Entry[] = [
+  { path: '/', freq: 'weekly', priority: 1 },
+  { path: '/san-pham', freq: 'weekly', priority: 0.9 },
+  { path: '/phong-khach', freq: 'weekly', priority: 0.85 },
+  { path: '/phong-ngu', freq: 'weekly', priority: 0.85 },
+  { path: '/phong-an', freq: 'weekly', priority: 0.85 },
+  { path: '/phong-lam-viec', freq: 'weekly', priority: 0.8 },
+  { path: '/tu-son-mau', freq: 'weekly', priority: 0.8 },
+  { path: '/phu-kien', freq: 'weekly', priority: 0.75 },
+  { path: '/phong-cach', freq: 'monthly', priority: 0.75 },
+  ...STYLE_DETAILS.map((d) => ({ path: `/phong-cach/${d.slug}`, freq: 'monthly' as const, priority: 0.7 })),
+  { path: '/khong-gian', freq: 'monthly', priority: 0.75 },
+  { path: '/cam-hung', freq: 'weekly', priority: 0.7 },
+  { path: '/ve-chung-toi', freq: 'monthly', priority: 0.65 },
+  { path: '/lien-he', freq: 'monthly', priority: 0.65 },
+  { path: '/chinh-sach/mua-hang', freq: 'yearly', priority: 0.4 },
+  { path: '/chinh-sach/giao-hang', freq: 'yearly', priority: 0.4 },
+  { path: '/chinh-sach/doi-tra-bao-hanh', freq: 'yearly', priority: 0.4 },
+];
 
-  // GĐ2: bổ sung URL sản phẩm và bài viết lấy động từ CMS
-  return staticPages;
+const abs = (path: string) => (path === '/' ? BASE : `${BASE}${path}`);
+const date = (v: unknown) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Date(v) : undefined);
+
+async function cmsEntries(): Promise<Entry[]> {
+  try {
+    const payload = await getPayloadClient();
+    const published = { _status: { equals: 'published' } };
+    const [products, posts, cats] = await Promise.all([
+      payload.find({ collection: 'products' as any, where: published, depth: 0, limit: 5000, pagination: false, overrideAccess: false, select: { slug: true, updatedAt: true } } as any),
+      payload.find({ collection: 'posts' as any, where: published, depth: 0, limit: 2000, pagination: false, overrideAccess: false, select: { slug: true, updatedAt: true } } as any),
+      getCategories('vi'),
+    ]);
+    const out: Entry[] = [];
+    for (const p of products.docs as any[]) if (p.slug) out.push({ path: `/san-pham/${p.slug}`, freq: 'weekly', priority: 0.7, lastModified: date(p.updatedAt) });
+    for (const p of posts.docs as any[]) if (p.slug) out.push({ path: `/cam-hung/${p.slug}`, freq: 'monthly', priority: 0.6, lastModified: date(p.updatedAt) });
+    if (cats) {
+      // Danh mục con có trang riêng (/phong-an/ban-an); danh mục dạng ?cat= không đưa vào sitemap.
+      for (const c of cats.values()) {
+        const href = categoryHref(c, cats);
+        if (c.parentId && !href.includes('?')) out.push({ path: href, freq: 'weekly', priority: 0.75 });
+      }
+    }
+    return out;
+  } catch (err) {
+    warn('sitemap', err);
+    return [];
+  }
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const now = new Date();
+  const seen = new Set<string>();
+  const entries = [...STATIC, ...(await cmsEntries())].filter((e) => !seen.has(e.path) && seen.add(e.path));
+  return entries.flatMap((e) => {
+    const vi = abs(localizePath(e.path, 'vi'));
+    const en = abs(localizePath(e.path, 'en'));
+    const alternates = { languages: { vi, en, 'x-default': vi } };
+    const base = { lastModified: e.lastModified ?? now, changeFrequency: e.freq, alternates };
+    return [
+      { url: vi, priority: e.priority, ...base },
+      { url: en, priority: Math.round(e.priority * 0.9 * 100) / 100, ...base },
+    ];
+  });
 }

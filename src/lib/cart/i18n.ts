@@ -216,6 +216,7 @@ const en: CartDict = {
 
 export const CART_DICT: Record<CartLocale, CartDict> = { vi, en };
 
-/** Tiền VND theo cùng kiểu với thẻ sản phẩm: "12.500.000₫" (VI) / "12,500,000₫" (EN). */
-export const formatVnd = (v: number, locale: CartLocale = 'vi') =>
-  `${new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'vi-VN', { maximumFractionDigits: 0 }).format(Math.round(v))}₫`;
+/** Tiền VND cùng kiểu với thẻ sản phẩm: "12.500.000₫" ở cả hai ngôn ngữ (giá luôn là VND, định dạng Việt Nam). */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const formatVnd = (v: number, _locale: CartLocale = 'vi') =>
+  `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(Math.round(v))}₫`;

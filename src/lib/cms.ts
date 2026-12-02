@@ -512,7 +512,22 @@ export function mapHomepage(doc: Doc | null, opts: { site?: Site; latestPosts?: 
 
 export const getSiteData = cache(async (locale: Locale = 'vi'): Promise<SiteData> => mapSiteSettings(await getSiteSettings(locale)));
 
-export const getNavigationData = cache(async (locale: Locale = 'vi'): Promise<NavigationData> => mapNavigation(await getNavigation(locale)));
+// Nhãn menu mặc định khi admin chưa nhập bản tiếng Anh (Payload trả về nhãn tiếng Việt do fallbackLocale).
+const NAV_EN: Record<string, string> = {
+  'Sản phẩm': 'Products', 'Bộ sưu tập': 'Collections', 'Phong cách': 'Styles', 'Không gian': 'Spaces',
+  'Cảm hứng': 'Inspiration', 'Về chúng tôi': 'About us', 'Liên hệ': 'Contact', 'Phòng khách': 'Living room',
+  'Phòng ăn': 'Dining room', 'Phòng ngủ': 'Bedroom', 'Phòng làm việc': 'Home office', 'Tủ sơn màu & bàn thờ': 'Painted cabinets & altars',
+  'Phụ kiện trang trí': 'Decor & accessories', 'Phụ kiện': 'Decor',
+};
+const navEn = (label: string) => NAV_EN[label] ?? label;
+export const getNavigationData = cache(async (locale: Locale = 'vi'): Promise<NavigationData> => {
+  const data = mapNavigation(await getNavigation(locale));
+  if (locale !== 'en') return data;
+  return {
+    nav: data.nav.map((i) => ({ ...i, label: navEn(i.label) })),
+    mega: data.mega.map((g) => ({ ...g, title: navEn(g.title), items: g.items.map((it) => (typeof it === 'string' ? navEn(it) : { ...it, label: navEn(it.label) })) })),
+  };
+});
 
 export const getFooterData = cache(async (locale: Locale = 'vi'): Promise<FooterData> => {
   const [{ site }, doc] = await Promise.all([getSiteData(locale), getFooter(locale)]);

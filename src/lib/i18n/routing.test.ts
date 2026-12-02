@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { localeAlternates, localizePath, parsePublicPath, resolvePublicPath, switchLocalePath } from './routing';
+
+describe('localizePath', () => {
+  it('giữ nguyên URL tiếng Việt', () => {
+    expect(localizePath('/san-pham/ban-an-c852', 'vi')).toBe('/san-pham/ban-an-c852');
+    expect(localizePath('/', 'vi')).toBe('/');
+  });
+
+  it('thêm /en và dịch đoạn đầu cho tiếng Anh, giữ slug + query + hash', () => {
+    expect(localizePath('/', 'en')).toBe('/en');
+    expect(localizePath('/san-pham', 'en')).toBe('/en/products');
+    expect(localizePath('/san-pham/ban-an-c852', 'en')).toBe('/en/products/ban-an-c852');
+    expect(localizePath('/phong-khach/ban-cafe?sort=price-asc#top', 'en')).toBe('/en/living-room/ban-cafe?sort=price-asc#top');
+    expect(localizePath('/yeu-thich', 'en')).toBe('/en/wishlist');
+    expect(localizePath('/#bo-suu-tap', 'en')).toBe('/en#bo-suu-tap');
+  });
+
+  it('đoạn không có trong bảng dịch (trang CMS) giữ nguyên slug', () => {
+    expect(localizePath('/gioi-thieu-xuong', 'en')).toBe('/en/gioi-thieu-xuong');
+  });
+
+  it('không đụng link ngoài / đã là tiếng Anh', () => {
+    expect(localizePath('https://zalo.me/1', 'en')).toBe('https://zalo.me/1');
+    expect(localizePath('tel:0902', 'en')).toBe('tel:0902');
+    expect(localizePath('//cdn.x/y', 'en')).toBe('//cdn.x/y');
+    expect(localizePath('/en/products', 'en')).toBe('/en/products');
+  });
+});
+
+describe('resolvePublicPath (middleware)', () => {
+  it('URL tiếng Việt → rewrite /vi/...', () => {
+    expect(resolvePublicPath('/')).toEqual({ kind: 'rewrite', locale: 'vi', internal: '/vi', viPath: '/' });
+    expect(resolvePublicPath('/san-pham/x')).toEqual({ kind: 'rewrite', locale: 'vi', internal: '/vi/san-pham/x', viPath: '/san-pham/x' });
+  });
+
+  it('URL tiếng Anh → rewrite về đường dẫn tiếng Việt nội bộ', () => {
+    expect(resolvePublicPath('/en')).toEqual({ kind: 'rewrite', locale: 'en', internal: '/en', viPath: '/' });
+    expect(resolvePublicPath('/en/products/x')).toEqual({ kind: 'rewrite', locale: 'en', internal: '/en/san-pham/x', viPath: '/san-pham/x' });
+    expect(resolvePublicPath('/en/wishlist/')).toEqual({ kind: 'rewrite', locale: 'en', internal: '/en/yeu-thich', viPath: '/yeu-thich' });
+  });
+
+  it('chuyển hướng URL trùng lặp về URL chuẩn', () => {
+    expect(resolvePublicPath('/vi')).toEqual({ kind: 'redirect', to: '/' });
+    expect(resolvePublicPath('/vi/san-pham/x')).toEqual({ kind: 'redirect', to: '/san-pham/x' });
+    expect(resolvePublicPath('/en/san-pham/x')).toEqual({ kind: 'redirect', to: '/en/products/x' });
+  });
+});
+
+describe('chuyển ngôn ngữ giữ đúng trang', () => {
+  it('vi ↔ en', () => {
+    expect(switchLocalePath('/phong-ngu/giuong-go?page=2', 'en')).toBe('/en/bedroom/giuong-go?page=2');
+    expect(switchLocalePath('/en/bedroom/giuong-go?page=2', 'vi')).toBe('/phong-ngu/giuong-go?page=2');
+    expect(switchLocalePath('/en', 'vi')).toBe('/');
+    expect(switchLocalePath('/', 'en')).toBe('/en');
+    expect(switchLocalePath('/en/wishlist', 'en')).toBe('/en/wishlist');
+  });
+
+  it('parsePublicPath', () => {
+    expect(parsePublicPath('/en/products/x')).toEqual({ locale: 'en', viPath: '/san-pham/x' });
+    expect(parsePublicPath('/vi/lien-he')).toEqual({ locale: 'vi', viPath: '/lien-he' });
+  });
+});
+
+describe('localeAlternates (SEO)', () => {
+  it('canonical theo locale + hreflang vi/en/x-default', () => {
+    expect(localeAlternates('/san-pham/x', 'en')).toEqual({
+      canonical: '/en/products/x',
+      languages: { vi: '/san-pham/x', en: '/en/products/x', 'x-default': '/san-pham/x' },
+    });
+    expect(localeAlternates('/', 'vi').canonical).toBe('/');
+  });
+});

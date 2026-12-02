@@ -1,5 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
+import { useLocalizedHref } from '@/components/i18n/LocaleProvider';
 import { useState } from 'react';
 import { lineKey, maxOrderable, variantLabel } from '@/lib/cart/pricing';
 import { variantPriceParts, type ProductDetailView, type ProductVariantView } from '@/lib/product';
@@ -11,6 +12,7 @@ import QtyStepper from './QtyStepper';
 export default function AddToCart({ p, variant, image }: { p: ProductDetailView; variant?: ProductVariantView; image?: string }) {
   const { add, cart, t, hydrated } = useCart();
   const router = useRouter();
+  const href = useLocalizedHref();
   const [qty, setQty] = useState(1);
   const [notice, setNotice] = useState('');
   const vKey = variant?.code ?? '';
@@ -54,7 +56,7 @@ export default function AddToCart({ p, variant, image }: { p: ProductDetailView;
     if (res.capped) setNotice(t.maxReached(max));
     else setNotice('');
     setQty(1);
-    if (goCheckout && (res.added > 0 || inCart > 0)) router.push('/thanh-toan');
+    if (goCheckout && (res.added > 0 || inCart > 0)) router.push(href('/thanh-toan'));
   };
 
   if (out) {

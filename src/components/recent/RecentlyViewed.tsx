@@ -1,0 +1,39 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { useT } from '@/components/i18n/LocaleProvider';
+import ProductCell from '@/components/ProductCard';
+import { pruneIds, pushRecent } from '@/lib/saved/list';
+import { RECENT_MAX, recentStore, useIdList } from '../wishlist/store';
+import { useCards } from '../wishlist/useCards';
+
+/**
+ * "Sản phẩm đã xem gần đây" (tối đa 12, localStorage). Ở trang chi tiết: truyền `currentId` để ghi nhận lượt xem
+ * và không hiện chính sản phẩm đó. Sản phẩm đã xoá / ngừng bán bị loại khỏi danh sách.
+ * Chỉ render sau khi hydrate và khi có dữ liệu → không đẩy layout lúc tải trang (CLS).
+ */
+export default function RecentlyViewed({ currentId, limit = 8 }: { currentId?: string; limit?: number }) {
+  const t = useT().product;
+  const [ids, update] = useIdList(recentStore);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    if (currentId) update((prev) => pushRecent(prev, currentId, RECENT_MAX));
+  }, [currentId, update]);
+
+  const shown = ids.filter((id) => id !== currentId).slice(0, limit);
+  const { items } = useCards(mounted ? shown : [], (alive) => update((prev) => pruneIds(prev, [...alive, ...(currentId ? [currentId] : []), ...prev.filter((x) => !shown.includes(x))])));
+
+  if (!mounted || !items.length) return null;
+  return (
+    <section className="wrap section recent" aria-labelledby="recent-h">
+      <div className="section-head split">
+        <h2 id="recent-h" className="h2">{t.recentlyViewed}</h2>
+        <button type="button" className="link-more small" onClick={() => update((prev) => prev.filter((x) => x === currentId))}>{t.clearRecent}</button>
+      </div>
+      <div className="pgrid">
+        {items.map((p) => <ProductCell key={p.id} p={p} />)}
+      </div>
+    </section>
+  );
+}

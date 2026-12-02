@@ -4,6 +4,7 @@ import { adminFieldOnly, adminOrAssigned, isAdmin, isAdminUser, isLoggedIn } fro
 import { auditAfterChange, auditAfterDelete } from '../hooks/auditLog';
 import { staffFilter, validateVnPhone } from './Leads';
 import { orderEmails } from '../email/hooks';
+import { popularityAfterChange, popularityAfterDelete } from '../hooks/productPopularity';
 import { customerLanguageField } from '../email/fields';
 
 type Variant = { code?: string | null; price?: number | null; salePrice?: number | null };
@@ -133,8 +134,8 @@ export const Orders: CollectionConfig = {
   },
   hooks: {
     beforeChange: [orderBeforeChange],
-    afterChange: [auditAfterChange, orderEmails],
-    afterDelete: [auditAfterDelete],
+    afterChange: [auditAfterChange, orderEmails, popularityAfterChange],
+    afterDelete: [auditAfterDelete, popularityAfterDelete],
   },
   fields: [
     {

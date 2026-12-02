@@ -1,5 +1,6 @@
-import Link from 'next/link';
+import Link from '@/components/i18n/Link';
 import CmsImage, { CameraGlyph } from './CmsImage';
+import Tr from './i18n/Tr';
 import {
   BRAND_STORY_DEFAULT,
   COLLECTIONS_DEFAULT,
@@ -233,7 +234,7 @@ export function BrandStory({ data = BRAND_STORY_DEFAULT }: { data?: BrandStoryDa
         <div className="story-img-wrap story-img-placeholder">
           <div className="story-img story-img-empty">
             <CameraGlyph size={40} />
-            <span className="story-img-label">Ảnh sắp cập nhật</span>
+            <span className="story-img-label"><Tr k="common.imageComing" /></span>
           </div>
         </div>
       )}

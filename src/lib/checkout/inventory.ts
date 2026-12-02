@@ -39,6 +39,22 @@ export async function lockProducts(payload: Payload, req: PayloadRequest, ids: n
 
 export type StockDeduction = { productId: number; variantRowId?: string; qty: number };
 
+/**
+ * Cập nhật cờ "còn hàng" (in_stock_any, dùng cho bộ lọc website) sau khi tồn kho đổi bằng SQL.
+ * Cùng quy tắc với computeDerived (src/lib/catalog/derived.ts): có biến thể → còn ít nhất một biến thể bán được.
+ */
+async function refreshStockFlags(db: Executor, productIds: number[]) {
+  const ids = [...new Set(productIds)];
+  if (!ids.length) return;
+  const list = sql.join(ids.map((id) => sql`${id}`), sql`, `);
+  await db.execute(sql`
+    UPDATE "products" p SET "in_stock_any" = CASE
+      WHEN EXISTS (SELECT 1 FROM "products_variants" v WHERE v."_parent_id" = p."id")
+        THEN EXISTS (SELECT 1 FROM "products_variants" v WHERE v."_parent_id" = p."id" AND v."in_stock" IS NOT FALSE AND (v."stock" IS NULL OR v."stock" > 0))
+      ELSE (p."stock" IS NULL OR p."stock" > 0) END
+    WHERE p."id" IN (${list})`);
+}
+
 /** Trừ tồn kho (chỉ với sản phẩm/biến thể có theo dõi số lượng). Không đủ hàng → ném InsufficientStockError. */
 export async function deductStock(payload: Payload, req: PayloadRequest, items: StockDeduction[]) {
   const db = await txDb(payload, req);
@@ -64,4 +80,5 @@ export async function deductStock(payload: Payload, req: PayloadRequest, items: 
         WHERE "parent_id" = ${productId} AND "latest" = true AND "version_stock" IS NOT NULL`);
     }
   }
+  await refreshStockFlags(db, items.map((i) => i.productId));
 }

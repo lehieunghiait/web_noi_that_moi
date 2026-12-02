@@ -1,9 +1,11 @@
 'use client';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
+import { useT } from './i18n/LocaleProvider';
 
 function Bar() {
   const pathname = usePathname() || '/';
+  const t = useT().draft;
   const qs = useSearchParams()?.toString();
   const path = qs ? `${pathname}?${qs}` : pathname;
   return (
@@ -17,11 +19,11 @@ function Bar() {
         fontSize: 13, lineHeight: 1.2, boxShadow: '0 6px 20px rgba(0,0,0,.18)',
       }}
     >
-      <span>Đang xem bản nháp</span>
+      <span>{t.viewing}</span>
       <span aria-hidden="true">·</span>
       {/* Route handler → dùng <a> thường, không dùng next/link */}
       <a href={`/api/exit-preview?path=${encodeURIComponent(path)}`} style={{ color: 'inherit', fontWeight: 600, textDecoration: 'underline' }}>
-        Thoát
+        {t.exit}
       </a>
     </div>
   );

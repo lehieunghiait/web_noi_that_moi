@@ -1,30 +1,44 @@
-import Link from 'next/link';
-import type { CardProduct } from '@/lib/product';
-import ProductGrid from './ProductGrid';
+// Server component: khung trang danh sách sản phẩm (tất cả / theo phòng / danh mục con / tìm kiếm).
+// Kết quả mặc định + giá trị bộ lọc được truy vấn ở server (ISR), bộ lọc chạy ở client qua /api/products.
+import { Suspense } from 'react';
+import Link from '@/components/i18n/Link';
+import { EMPTY_FILTERS } from '@/lib/catalog/filters';
+import { getFacets, searchProducts } from '@/lib/catalog/search';
+import type { Locale } from '@/lib/i18n/config';
+import { getDict } from '@/lib/i18n/dict';
+import ProductBrowser from './catalog/ProductBrowser';
+import ProductCell from './ProductCard';
 
-/** Khung trang danh sách sản phẩm (tất cả sản phẩm / theo phòng / theo danh mục con). */
-export default function ProductListing({
+export default async function ProductListing({
+  locale,
   kicker,
   kickerClass = 'accent',
   title,
   intro,
-  items,
-  groups,
+  scope,
   crumbs = [],
 }: {
+  locale: Locale;
   kicker: string;
   kickerClass?: string;
   title: string;
   intro?: string;
-  items: CardProduct[];
-  groups?: { slug: string; title: string }[];
+  /** Slug danh mục phạm vi trang; trống = tất cả sản phẩm. */
+  scope?: string;
   crumbs?: { label: string; href: string }[];
 }) {
+  const t = getDict(locale);
+  const [initial, facets] = await Promise.all([
+    searchProducts({ filters: EMPTY_FILTERS, locale, scope }),
+    getFacets(scope, locale),
+  ]);
+  const empty = initial !== null && initial.total === 0;
+
   return (
     <section className="wrap section plist" style={{ minHeight: '60vh' }}>
       {crumbs.length > 0 && (
-        <nav className="crumbs small" aria-label="Breadcrumb">
-          <Link href="/">Trang chủ</Link>
+        <nav className="crumbs small" aria-label={t.common.breadcrumb}>
+          <Link href="/">{t.common.home}</Link>
           {crumbs.map((c) => (
             <span key={c.href}> / <Link href={c.href}>{c.label}</Link></span>
           ))}
@@ -33,10 +47,19 @@ export default function ProductListing({
       <p className={`kicker ${kickerClass}`}>{kicker}</p>
       <h1 className="h2">{title}</h1>
       {intro && <p className="muted plist-intro">{intro}</p>}
-      {items.length ? (
-        <ProductGrid items={items} groups={groups} />
+      {empty ? (
+        <p className="muted" style={{ marginTop: 12 }}>{t.listing.emptyCategory}</p>
       ) : (
-        <p className="muted" style={{ marginTop: 12 }}>Danh mục sản phẩm đang được cập nhật. Ghé showroom 67 Xuân Thủy, Thảo Điền, Quận 2 để xem trực tiếp.</p>
+        // useSearchParams (bộ lọc trên URL) cần Suspense; fallback = lưới mặc định render ở server (không JS vẫn xem được).
+        <Suspense
+          fallback={
+            <div className="pgrid">
+              {(initial?.items ?? []).map((p, i) => <ProductCell key={p.id} p={p} priority={i < 4} />)}
+            </div>
+          }
+        >
+          <ProductBrowser scope={scope} facets={facets} initial={initial} suggestions={initial?.items.slice(0, 4)} />
+        </Suspense>
       )}
     </section>
   );

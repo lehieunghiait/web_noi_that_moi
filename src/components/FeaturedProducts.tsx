@@ -1,5 +1,6 @@
 'use client';
-import Link from 'next/link';
+import { useT } from '@/components/i18n/LocaleProvider';
+import Link from '@/components/i18n/Link';
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -10,6 +11,7 @@ import { RevealSection } from './AnimatedSection';
 gsap.registerPlugin(ScrollTrigger);
 
 export default function FeaturedProducts({ data = FEATURED_PRODUCTS_DEFAULT }: { data?: FeaturedProductsData }) {
+  const t = useT();
   const TABS = data.tabs.length ? data.tabs : FEATURED_PRODUCTS_DEFAULT.tabs;
   const [tab, setTab] = useState(TABS[0].id);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -59,7 +61,7 @@ export default function FeaturedProducts({ data = FEATURED_PRODUCTS_DEFAULT }: {
       <RevealSection>
         <div className="section-head split">
           <h2 className="h2">{data.heading}</h2>
-          <div role="tablist" aria-label="Lọc sản phẩm" className="tabs">
+          <div role="tablist" aria-label={t.home.filterProducts} className="tabs">
             {TABS.map((t) => (
               <button
                 key={t.id}

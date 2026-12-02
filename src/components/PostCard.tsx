@@ -1,13 +1,11 @@
-import Link from 'next/link';
+'use client';
+import Link from '@/components/i18n/Link';
+import { formatDate } from '@/lib/i18n/format';
+import { useLocale, useT } from './i18n/LocaleProvider';
 import CmsImage from './CmsImage';
 
 export type PostCardView = { cat: string; title: string; desc: string; img: string; alt: string; href: string; cutout: boolean; date?: string };
 
-export const formatDate = (iso?: string) => {
-  if (!iso) return '';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
-};
 
 function CameraIcon() {
   return (
@@ -20,6 +18,8 @@ function CameraIcon() {
 
 /** Thẻ bài viết (trang Cảm hứng, "Bài viết khác"). */
 export function PostCardItem({ article, priority }: { article: PostCardView; priority?: boolean }) {
+  const locale = useLocale();
+  const t = useT();
   return (
     <article className="ch-card card">
       <Link href={article.href} className={`ch-img-wrap${article.cutout ? ' cutout' : ''}`} tabIndex={-1} aria-hidden="true">
@@ -28,20 +28,20 @@ export function PostCardItem({ article, priority }: { article: PostCardView; pri
         ) : (
           <span className="ch-img-placeholder">
             <CameraIcon />
-            <span className="ch-img-label">Ảnh minh hoạ</span>
+            <span className="ch-img-label">{t.common.illustration}</span>
           </span>
         )}
       </Link>
       <div className="ch-card-body">
         <p className="kicker kicker--small accent" style={{ marginBottom: 8 }}>
           {article.cat}
-          {article.date && <span className="ch-date"> · {formatDate(article.date)}</span>}
+          {article.date && <span className="ch-date"> · {formatDate(article.date, locale)}</span>}
         </p>
         <h2 className="ch-card-title card-title">
           <Link href={article.href} className="ch-card-title-link">{article.title}</Link>
         </h2>
         {article.desc && <p className="ch-card-desc muted">{article.desc}</p>}
-        <Link href={article.href} className="link-more ch-read-more">Đọc tiếp</Link>
+        <Link href={article.href} className="link-more ch-read-more">{t.post.readMore}</Link>
       </div>
     </article>
   );
