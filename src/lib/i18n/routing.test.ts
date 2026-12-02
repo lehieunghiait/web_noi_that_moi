@@ -29,6 +29,10 @@ describe('localizePath', () => {
 });
 
 describe('resolvePublicPath (middleware)', () => {
+  it('bí danh /wishlist → /yeu-thich; /en/wishlist giữ nguyên', () => {
+    expect(resolvePublicPath('/wishlist')).toEqual({ kind: 'redirect', to: '/yeu-thich' });
+    expect(resolvePublicPath('/en/wishlist')).toEqual({ kind: 'rewrite', locale: 'en', internal: '/en/yeu-thich', viPath: '/yeu-thich' });
+  });
   it('URL tiếng Việt → rewrite /vi/...', () => {
     expect(resolvePublicPath('/')).toEqual({ kind: 'rewrite', locale: 'vi', internal: '/vi', viPath: '/' });
     expect(resolvePublicPath('/san-pham/x')).toEqual({ kind: 'rewrite', locale: 'vi', internal: '/vi/san-pham/x', viPath: '/san-pham/x' });

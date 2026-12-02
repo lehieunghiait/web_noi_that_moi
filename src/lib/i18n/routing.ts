@@ -34,6 +34,11 @@ export const SEGMENTS_EN_TO_VI: Readonly<Record<string, string>> = Object.fromEn
   Object.entries(SEGMENTS_VI_TO_EN).map(([vi, en]) => [en, vi]),
 );
 
+/** Bí danh không tiền tố → đoạn đầu tiếng Việt (chuyển hướng 308). */
+export const VI_ALIASES: Readonly<Record<string, string>> = {
+  wishlist: 'yeu-thich',
+};
+
 /** Tách "/a/b?x=1#y" → ["/a/b", "?x=1#y"]. */
 function splitSuffix(href: string): [string, string] {
   const i = href.search(/[?#]/);
@@ -82,6 +87,11 @@ export function resolvePublicPath(pathname: string): ResolvedPath {
   if (parts[0] === 'vi') {
     const rest = parts.slice(1);
     return { kind: 'redirect', to: rest.length ? `/${rest.join('/')}` : '/' };
+  }
+
+  // Đường dẫn ngắn dễ nhớ (không tiền tố) → URL tiếng Việt chuẩn, ví dụ /wishlist → /yeu-thich.
+  if (parts.length && VI_ALIASES[parts[0]]) {
+    return { kind: 'redirect', to: `/${[VI_ALIASES[parts[0]], ...parts.slice(1)].join('/')}` };
   }
 
   if (parts[0] === 'en') {

@@ -26,10 +26,15 @@ export default function ProductCell({ p, priority }: { p: CardProduct | BaseCard
   const locale = useLocale();
   const t = useT();
   const fromCms = /^\d+$/.test(p.id);
+  const soldOut = 'soldOut' in p && !!p.soldOut;
   return (
-    <article className="pcell card">
+    <article className={`pcell card${soldOut ? ' pcell-soldout' : ''}`}>
       <div className="pcell-top">
-        <span className={`tag ${STATUS_TONE[p.status] ?? 'tag-jade'}`}>{statusText(p.status, locale)}</span>
+        {soldOut ? (
+          <span className="tag tag-out">{t.common.soldOut}</span>
+        ) : (
+          <span className={`tag ${STATUS_TONE[p.status] ?? 'tag-jade'}`}>{statusText(p.status, locale)}</span>
+        )}
         {fromCms && <WishlistHeart id={p.id} name={p.name} />}
       </div>
       {p.img ? (
@@ -50,7 +55,12 @@ export default function ProductCell({ p, priority }: { p: CardProduct | BaseCard
         <Link href={p.href} className="link-more small">{t.common.viewDetails}</Link>
       </div>
       {/* Chỉ sản phẩm từ CMS (id số) và có giá mới mua online được; "Liên hệ" → xem chi tiết / đặt lịch. */}
-      {p.price && fromCms && <QuickAdd productId={p.id} name={p.name} />}
+      {p.price && fromCms && !soldOut && <QuickAdd productId={p.id} name={p.name} />}
+      {soldOut && fromCms && (
+        <button type="button" className="pcell-cart" disabled aria-label={`${t.common.soldOut}: ${p.name}`}>
+          <span>{t.common.soldOutNote}</span>
+        </button>
+      )}
     </article>
   );
 }
