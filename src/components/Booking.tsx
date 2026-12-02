@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { HOURS, SITE, type Hours, type Site } from '@/data/site';
 import { getOpenStatus } from '@/lib/hours';
+import { localIsoDate } from '@/lib/booking/date';
 import { useLocale, useT } from './i18n/LocaleProvider';
 import Icon from './Icon';
 import type { Dict } from '@/lib/i18n/dict';
@@ -23,7 +24,7 @@ function buildDays(hours: Hours, b: Dict['booking']) {
       dow: d.getDay(),
       label: rel === 0 ? b.today : rel === 1 ? b.tomorrow : b.dow[d.getDay()],
       date: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`,
-      iso: d.toISOString().slice(0, 10),
+      iso: localIsoDate(d),
       hourNow: st.hour,
     };
   });
