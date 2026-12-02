@@ -100,7 +100,7 @@ export default function Header({ nav: NAV_ITEMS = NAV, mega: MEGA_GROUPS = MEGA,
             <div className="drawer-rooms">
               {MEGA_GROUPS.map((c) => (
                 <Link key={c.title} href={c.href} className="drawer-room card" onClick={() => setDrawer(false)}>
-                  <span className="drawer-room-img"><Image src={c.img} alt="" fill sizes="112px" unoptimized={isRemote(c.img)} /></span>{c.title}
+                  <span className="drawer-room-img"><Image src={c.img} alt="" fill sizes="148px" unoptimized={isRemote(c.img)} /></span>{c.title}
                 </Link>
               ))}
             </div>
